@@ -11,7 +11,12 @@ import {
   ChevronLeft,
   Info,
   Sparkles,
-  Loader2
+  Loader2,
+  LayoutGrid,
+  CheckSquare,
+  Timer,
+  Compass,
+  Activity
 } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { JournalEntry } from '../types';
@@ -39,6 +44,11 @@ interface SidebarProps {
   handleSeedData: () => void;
   handleGenerateSummary: () => void;
   isSummaryLoading: boolean;
+  activeView: 'journal' | 'vision' | 'habits';
+  setActiveView: (view: 'journal' | 'vision' | 'habits') => void;
+  onOpenPrompts: () => void;
+  onOpenTimer: () => void;
+  onOpenAnalytics: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -61,7 +71,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setShowSettings,
   handleSeedData,
   handleGenerateSummary,
-  isSummaryLoading
+  isSummaryLoading,
+  activeView,
+  setActiveView,
+  onOpenPrompts,
+  onOpenTimer,
+  onOpenAnalytics
 }) => {
   return (
     <>
@@ -108,6 +123,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Plus className="w-5 h-5" />
               </button>
+            </div>
+
+            <div className="px-4 mb-4">
+              <div className="grid grid-cols-3 gap-1 p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('journal');
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
+                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    activeView === 'journal'
+                      ? 'bg-white dark:bg-[#2A2A2A] text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  Journal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('vision');
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
+                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    activeView === 'vision'
+                      ? 'bg-white dark:bg-[#2A2A2A] text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                  Vision
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('habits');
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
+                  className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    activeView === 'habits'
+                      ? 'bg-white dark:bg-[#2A2A2A] text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  }`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+                  Habits
+                </button>
+              </div>
             </div>
 
             <div className="px-6 mb-4 space-y-3">
@@ -238,7 +303,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {filteredEntries.map(entry => (
                 <button
                   key={entry.id}
-                  onClick={() => setSelectedId(entry.id)}
+                  onClick={() => {
+                    setActiveView('journal');
+                    setSelectedId(entry.id);
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
                   className={`w-full text-left p-4 rounded-2xl transition-all group relative ${
                     selectedId === entry.id
                       ? 'bg-white dark:bg-white/10 shadow-md border border-black/5 dark:border-white/10 ring-1 ring-emerald-500/10'
@@ -288,17 +357,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </div>
 
-            <div className="px-4 mt-auto pb-6 space-y-3">
+            <div className="px-4 mt-auto pb-6 space-y-2.5">
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={onOpenPrompts}
+                  title="Prompt Library"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                >
+                  <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Prompts
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenTimer}
+                  title="Reflection Timer"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                >
+                  <Timer className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Timer
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAnalytics}
+                  title="Sentiment & Writing Analytics"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                >
+                  <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Analytics
+                </button>
+              </div>
               <button
                 onClick={() => setShowSettings(true)}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
               >
                 <Settings className="w-4 h-4" />
                 Settings
               </button>
               <button
                 onClick={handleSeedData}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
               >
                 <Plus className="w-4 h-4" />
                 Seed 20 Entries
@@ -306,7 +404,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 onClick={handleGenerateSummary}
                 disabled={isSummaryLoading}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-emerald-200 dark:shadow-none hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-emerald-200 dark:shadow-none hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSummaryLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

@@ -19,6 +19,7 @@ import {
 import { format } from 'date-fns';
 import { JournalEntry } from '../types';
 import { MOODS } from '../constants/moods';
+import { VoiceDictationButton } from './VoiceDictationButton';
 
 interface EditorSectionProps {
   selectedEntry: JournalEntry;
@@ -34,6 +35,8 @@ interface EditorSectionProps {
   removeTag: (tag: string) => void;
   setLink: () => void;
   addImage: () => void;
+  fontSize?: string;
+  onVoiceError?: (message: string) => void;
 }
 
 export const EditorSection: React.FC<EditorSectionProps> = ({
@@ -49,8 +52,17 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
   handleAddTag,
   removeTag,
   setLink,
-  addImage
+  addImage,
+  fontSize = 'medium',
+  onVoiceError
 }) => {
+  const [interimTranscript, setInterimTranscript] = React.useState('');
+  const editorFontSizeClass =
+    fontSize === 'small'
+      ? '[&_.ProseMirror]:text-[15px]'
+      : fontSize === 'large'
+        ? '[&_.ProseMirror]:text-[19px]'
+        : '[&_.ProseMirror]:text-[17px]';
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap gap-2">
@@ -245,10 +257,26 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <ImageIcon className="w-4 h-4" />
             </button>
           </div>
+          <div className="ml-auto flex items-center">
+            <VoiceDictationButton
+              onFinalTranscript={(text) => {
+                if (!editor) return;
+                editor.chain().focus().insertContent(`${editor.getText().trim() ? ' ' : ''}${text}`).run();
+              }}
+              onInterimChange={setInterimTranscript}
+              onError={onVoiceError}
+            />
+          </div>
         </div>
 
+        {interimTranscript && (
+          <div className="px-6 py-2 bg-emerald-50/70 dark:bg-emerald-500/10 border-b border-emerald-500/15 text-xs italic text-emerald-800 dark:text-emerald-200">
+            Listening: {interimTranscript}
+          </div>
+        )}
+
         <div
-          className="px-6 py-5 font-sans leading-[1.8] max-w-[680px] mx-auto"
+          className={`px-6 py-5 leading-[1.8] max-w-[680px] mx-auto ${editorFontSizeClass}`}
           onDrop={(e) => {
             e.preventDefault();
             const file = e.dataTransfer.files[0];

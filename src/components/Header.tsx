@@ -30,6 +30,7 @@ interface HeaderProps {
   handleGenerateInsight: () => void;
   isGenerating: boolean;
   deleteEntry: (id: string) => void;
+  activeView?: 'journal' | 'vision' | 'habits';
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -45,7 +46,8 @@ export const Header: React.FC<HeaderProps> = ({
   isSaving,
   handleGenerateInsight,
   isGenerating,
-  deleteEntry
+  deleteEntry,
+  activeView = 'journal'
 }) => {
   return (
     <header className="h-16 border-b border-black/5 dark:border-white/5 flex items-center justify-between px-4 lg:px-6">
@@ -61,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu className="w-5 h-5" />
           </span>
         </button>
-        {selectedEntry && (
+        {activeView === 'journal' && selectedEntry ? (
           <div className="flex flex-col">
             <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-400 font-medium">
               <Calendar className="w-3 h-3" />
@@ -76,7 +78,15 @@ export const Header: React.FC<HeaderProps> = ({
               Created: {new Date(selectedEntry.createdAt).toLocaleTimeString()} | Updated: {new Date(selectedEntry.updatedAt).toLocaleTimeString()}
             </div>
           </div>
-        )}
+        ) : activeView === 'vision' ? (
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">
+            2027 Vision Board
+          </span>
+        ) : activeView === 'habits' ? (
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">
+            Habit Tracker
+          </span>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-1 lg:gap-2">
@@ -118,9 +128,9 @@ export const Header: React.FC<HeaderProps> = ({
           )}
           <span className="hidden sm:inline">{isSummaryLoading ? 'Analyzing...' : 'Stats'}</span>
         </button>
-        <div className="w-px h-4 bg-black/5 dark:bg-white/10 mx-2" />
-        {selectedEntry && (
+        {activeView === 'journal' && selectedEntry && (
           <>
+            <div className="w-px h-4 bg-black/5 dark:bg-white/10 mx-2" />
             <button
               onClick={handleSave}
               className="flex items-center gap-2 px-2 lg:px-4 py-1.5 bg-white dark:bg-white/5 border border-black/5 dark:border-white/5 text-gray-700 dark:text-gray-200 rounded-full text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"

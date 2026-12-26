@@ -23,9 +23,10 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
-import { JournalEntry, AIInsight, ChatMessage, WeeklySummary, AppSettings } from './types';
+import { JournalEntry, AIInsight, ChatMessage, WeeklySummary, AppSettings, VisionBoard, Habit, MeditationStats, EncryptedVaultPayload, PromptLibraryItem } from './types';
 import { generateJournalInsight, chatWithAI, generateWeeklySummary, generatePersonalizedPrompt } from './services/ai';
 import { SEED_ENTRIES } from './data/seedEntries';
+import { createDefault2027VisionBoard } from './data/visionDefaults';
 
 // Components
 import { Sidebar } from './components/Sidebar';
@@ -35,11 +36,25 @@ import { AIInsightView, WeeklySummaryOverlay } from './components/Insights';
 import { ChatOverlay } from './components/ChatOverlay';
 import { SettingsModal } from './components/SettingsModal';
 import { EncryptedExportModal } from './components/EncryptedExportModal';
+import { VisionBoardView } from './components/VisionBoardView';
+import { HabitsView } from './components/HabitsView';
+import { MeditationTimerModal } from './components/MeditationTimerModal';
+import { PromptLibraryModal } from './components/PromptLibraryModal';
+import { AnalyticsModal } from './components/AnalyticsModal';
+import { VaultLockScreen } from './components/VaultLockScreen';
 
 // Utils & Constants
 import { generateId } from './utils/helpers';
-import { encryptVaultBackup } from './utils/crypto';
+import { encryptVaultBackup, decryptVaultBackup, isEncryptedVaultPayload } from './utils/crypto';
+import { parseZenJournalJson, parseMarkdownEntry } from './utils/importers';
 import { MOODS } from './constants/moods';
+
+const VISION_BOARDS_STORAGE_KEY = 'zenjournal_vision_boards';
+const HABITS_STORAGE_KEY = 'zenjournal_habits';
+const MEDITATION_STORAGE_KEY = 'zenjournal_meditation_stats';
+const PROMPT_FAVS_STORAGE_KEY = 'zenjournal_prompt_favorites';
+const ENCRYPTED_VAULT_STORAGE_KEY = 'zenjournal_encrypted_vault';
+const ENTRIES_STORAGE_KEY = 'zenjournal_entries';
 
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -48,14 +63,106 @@ const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   autosave: true,
   aiTone: 'warm',
+  accentTheme: 'sage',
+  fontPairing: 'modern',
   weeklyBackupReminder: true,
   lastEncryptedExportAt: null,
   backupReminderDismissedAt: null,
 };
 
+function hasStoredVault(): boolean {
+  try {
+    const raw = localStorage.getItem(ENCRYPTED_VAULT_STORAGE_KEY);
+    if (!raw) return false;
+    return isEncryptedVaultPayload(JSON.parse(raw));
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [isVaultLocked, setIsVaultLocked] = useState<boolean>(() => hasStoredVault());
+  const [vaultPassphrase, setVaultPassphrase] = useState<string | null>(null);
+  const [pendingVaultImport, setPendingVaultImport] = useState<EncryptedVaultPayload | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+
+  const [entries, setEntries] = useState<JournalEntry[]>(() => {
+    if (hasStoredVault()) return [];
+    const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed as JournalEntry[];
+      } catch (e) {
+        console.error('Failed to load entries', e);
+      }
+    }
+    return [];
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<'journal' | 'vision' | 'habits'>('journal');
+  const [habits, setHabits] = useState<Habit[]>(() => {
+    if (hasStoredVault()) return [];
+    const raw = localStorage.getItem(HABITS_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as Habit[];
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    return [];
+  });
+  const [meditationStats, setMeditationStats] = useState<MeditationStats>(() => {
+    if (hasStoredVault()) return { totalSessions: 0, totalMinutes: 0, lastSessionAt: null };
+    const raw = localStorage.getItem(MEDITATION_STORAGE_KEY);
+    if (raw) {
+      try {
+        return JSON.parse(raw) as MeditationStats;
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    return { totalSessions: 0, totalMinutes: 0, lastSessionAt: null };
+  });
+  const [favoritePromptIds, setFavoritePromptIds] = useState<string[]>(() => {
+    if (hasStoredVault()) return [];
+    const raw = localStorage.getItem(PROMPT_FAVS_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string');
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    return [];
+  });
+  const [isPromptLibraryOpen, setIsPromptLibraryOpen] = useState(false);
+  const [isTimerOpen, setIsTimerOpen] = useState(false);
+  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [visionBoards, setVisionBoards] = useState<VisionBoard[]>(() => {
+    const raw = localStorage.getItem(VISION_BOARDS_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed as VisionBoard[];
+        }
+      } catch (err) {
+        console.error('Failed to load vision boards', err);
+        try {
+          localStorage.setItem(`${VISION_BOARDS_STORAGE_KEY}_corrupt_backup_${Date.now()}`, raw);
+        } catch {
+          // ignore storage quota errors during backup preservation
+        }
+      }
+    }
+    return [createDefault2027VisionBoard()];
+  });
+  const [activeBoardId, setActiveBoardId] = useState<string>(() => visionBoards[0]?.id || 'vision-2027-starter');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -78,6 +185,8 @@ export default function App() {
         return {
           ...DEFAULT_SETTINGS,
           ...parsed,
+          accentTheme: parsed.accentTheme || DEFAULT_SETTINGS.accentTheme,
+          fontPairing: parsed.fontPairing || DEFAULT_SETTINGS.fontPairing,
           weeklyBackupReminder:
             typeof parsed.weeklyBackupReminder === 'boolean'
               ? parsed.weeklyBackupReminder
@@ -194,28 +303,48 @@ export default function App() {
     }
   }, [selectedId, editor, selectedEntry?.content]);
 
-  // Load entries from local storage
+  // Persist encrypted vault or plaintext local storage
   useEffect(() => {
-    const savedEntries = localStorage.getItem('zenjournal_entries');
-    if (savedEntries) {
-      try {
-        setEntries(JSON.parse(savedEntries));
-      } catch (e) {
-        console.error("Failed to load entries", e);
-      }
+    if (isVaultLocked) return;
+
+    if (vaultPassphrase) {
+      let cancelled = false;
+      encryptVaultBackup(
+        { entries, visionBoards, habits, meditationStats, favoritePromptIds, updatedAt: new Date().toISOString() },
+        vaultPassphrase
+      )
+        .then((payload) => {
+          if (cancelled) return;
+          localStorage.setItem(ENCRYPTED_VAULT_STORAGE_KEY, JSON.stringify(payload));
+          localStorage.removeItem(ENTRIES_STORAGE_KEY);
+          localStorage.removeItem(VISION_BOARDS_STORAGE_KEY);
+          localStorage.removeItem(HABITS_STORAGE_KEY);
+          localStorage.removeItem(MEDITATION_STORAGE_KEY);
+          localStorage.removeItem(PROMPT_FAVS_STORAGE_KEY);
+        })
+        .catch((err) => console.error('Failed to persist encrypted vault', err));
+      return () => {
+        cancelled = true;
+      };
     }
 
-  }, []);
-
-  // Save entries to local storage
-  useEffect(() => {
-    localStorage.setItem('zenjournal_entries', JSON.stringify(entries));
-  }, [entries]);
+    try {
+      localStorage.setItem(ENTRIES_STORAGE_KEY, JSON.stringify(entries));
+      localStorage.setItem(VISION_BOARDS_STORAGE_KEY, JSON.stringify(visionBoards));
+      localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(habits));
+      localStorage.setItem(MEDITATION_STORAGE_KEY, JSON.stringify(meditationStats));
+      localStorage.setItem(PROMPT_FAVS_STORAGE_KEY, JSON.stringify(favoritePromptIds));
+    } catch (err) {
+      console.error('Failed to save local data', err);
+    }
+  }, [entries, visionBoards, habits, meditationStats, favoritePromptIds, isVaultLocked, vaultPassphrase]);
 
   useEffect(() => {
     localStorage.setItem('zenjournal_settings', JSON.stringify(settings));
 
     const root = window.document.documentElement;
+    root.setAttribute('data-accent', settings.accentTheme || 'sage');
+    root.setAttribute('data-font', settings.fontPairing || 'modern');
     const isDark =
       settings.theme === 'dark' ||
       (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -370,6 +499,7 @@ export default function App() {
     };
     setEntries(prev => [newEntry, ...prev]);
     setSelectedId(newEntry.id);
+    setActiveView('journal');
   }, []);
 
   const createHistorySnapshot = useCallback((entry: JournalEntry): JournalEntry => {
@@ -457,7 +587,11 @@ export default function App() {
         searchInput?.focus();
       }
       if (e.key === 'Escape') {
+        setPendingVaultImport(null);
         setShowEncryptedExport(false);
+        setIsPromptLibraryOpen(false);
+        setIsTimerOpen(false);
+        setIsAnalyticsOpen(false);
         setShowSettings(false);
         setIsChatOpen(false);
         setIsSummaryOpen(false);
@@ -488,7 +622,7 @@ export default function App() {
 
   const handleExportEncryptedVault = useCallback(async (passphrase: string) => {
     const payload = await encryptVaultBackup(
-      { entries, exportedAt: new Date().toISOString() },
+      { entries, visionBoards, habits, meditationStats, favoritePromptIds, exportedAt: new Date().toISOString() },
       passphrase
     );
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -506,7 +640,7 @@ export default function App() {
       backupReminderDismissedAt: null,
     }));
     triggerToast('Encrypted vault backup saved');
-  }, [entries, triggerToast]);
+  }, [entries, visionBoards, habits, meditationStats, favoritePromptIds, triggerToast]);
 
   const backupReminder = useMemo(() => {
     const now = Date.now();
@@ -699,6 +833,251 @@ export default function App() {
     }
   };
 
+  const handleReflectBoardInJournal = useCallback((board: VisionBoard) => {
+    const now = new Date().toISOString();
+    const goals = board.cards.filter(c => c.type === 'goal');
+    const affirmations = board.cards.filter(c => c.type === 'affirmation');
+    const sections: string[] = [
+      `<h2>${escapeHtml(String(board.year))} Intention — ${escapeHtml(board.wordOfTheYear)}</h2>`,
+      board.intention ? `<p>${escapeHtml(board.intention)}</p>` : '',
+    ];
+
+    if (goals.length > 0) {
+      sections.push('<h3>Goals on My Board</h3><ul>');
+      for (const g of goals) {
+        const doneCount = (g.milestones || []).filter(m => m.done).length;
+        const totalCount = (g.milestones || []).length;
+        const status = totalCount > 0 ? ` (${doneCount}/${totalCount} milestones)` : '';
+        sections.push(`<li><strong>${escapeHtml(g.title)}</strong>${escapeHtml(status)}${g.body ? ` — ${escapeHtml(g.body)}` : ''}</li>`);
+      }
+      sections.push('</ul>');
+    }
+
+    if (affirmations.length > 0) {
+      sections.push('<h3>Words to Return To</h3>');
+      for (const a of affirmations) {
+        sections.push(`<blockquote>${escapeHtml(a.body || a.title)}</blockquote>`);
+      }
+    }
+
+    sections.push('<h3>Reflection</h3><p>Which single step on this board feels most alive for me this week?</p><p></p>');
+
+    const entry: JournalEntry = {
+      id: generateId(),
+      createdAt: now,
+      updatedAt: now,
+      journaledAt: now,
+      title: `${board.title} Reflection`,
+      content: sections.filter(Boolean).join(''),
+      tags: ['vision', String(board.year)],
+    };
+
+    setEntries(prev => [entry, ...prev]);
+    setSelectedId(entry.id);
+    setActiveView('journal');
+    triggerToast('Created reflection from vision board');
+  }, [triggerToast]);
+
+  const handleCreateVisionBoard = useCallback((board: VisionBoard) => {
+    setVisionBoards(prev => [board, ...prev]);
+    setActiveBoardId(board.id);
+  }, []);
+
+  const handleUpdateVisionBoard = useCallback((updated: VisionBoard) => {
+    setVisionBoards(prev => prev.map(b => (b.id === updated.id ? updated : b)));
+  }, []);
+
+  const handleDeleteVisionBoard = useCallback((id: string) => {
+    setVisionBoards(prev => {
+      const next = prev.filter(b => b.id !== id);
+      if (next.length === 0) return prev;
+      if (activeBoardId === id) {
+        setActiveBoardId(next[0].id);
+      }
+      return next;
+    });
+  }, [activeBoardId]);
+
+  const handleEnableVault = useCallback(async (passphrase: string) => {
+    const payload = await encryptVaultBackup(
+      { entries, visionBoards, habits, meditationStats, favoritePromptIds, updatedAt: new Date().toISOString() },
+      passphrase
+    );
+    localStorage.setItem(ENCRYPTED_VAULT_STORAGE_KEY, JSON.stringify(payload));
+    localStorage.removeItem(ENTRIES_STORAGE_KEY);
+    localStorage.removeItem(VISION_BOARDS_STORAGE_KEY);
+    localStorage.removeItem(HABITS_STORAGE_KEY);
+    localStorage.removeItem(MEDITATION_STORAGE_KEY);
+    localStorage.removeItem(PROMPT_FAVS_STORAGE_KEY);
+    setVaultPassphrase(passphrase);
+    triggerToast('Vault encryption enabled');
+  }, [entries, visionBoards, habits, meditationStats, favoritePromptIds, triggerToast]);
+
+  const handleUnlockVault = useCallback(async (passphrase: string) => {
+    const raw = localStorage.getItem(ENCRYPTED_VAULT_STORAGE_KEY);
+    if (!raw) throw new Error('No encrypted vault found.');
+    const payload = JSON.parse(raw);
+    if (!isEncryptedVaultPayload(payload)) throw new Error('Encrypted vault data is corrupted.');
+    const bundle = await decryptVaultBackup<{
+      entries?: JournalEntry[];
+      visionBoards?: VisionBoard[];
+      habits?: Habit[];
+      meditationStats?: MeditationStats;
+      favoritePromptIds?: string[];
+    }>(payload, passphrase);
+    setEntries(Array.isArray(bundle.entries) ? bundle.entries : []);
+    setVisionBoards(Array.isArray(bundle.visionBoards) && bundle.visionBoards.length > 0 ? bundle.visionBoards : [createDefault2027VisionBoard()]);
+    setHabits(Array.isArray(bundle.habits) ? bundle.habits : []);
+    if (bundle.meditationStats) setMeditationStats(bundle.meditationStats);
+    setFavoritePromptIds(Array.isArray(bundle.favoritePromptIds) ? bundle.favoritePromptIds : []);
+    setVaultPassphrase(passphrase);
+    setIsVaultLocked(false);
+    triggerToast('Vault unlocked');
+  }, [triggerToast]);
+
+  const handleLockVaultNow = useCallback(() => {
+    setShowSettings(false);
+    setVaultPassphrase(null);
+    setIsVaultLocked(true);
+  }, []);
+
+  const handleDisableVault = useCallback(() => {
+    localStorage.removeItem(ENCRYPTED_VAULT_STORAGE_KEY);
+    setVaultPassphrase(null);
+    setIsVaultLocked(false);
+    triggerToast('Vault encryption disabled');
+  }, [triggerToast]);
+
+  const handleResetVault = useCallback(() => {
+    localStorage.removeItem(ENCRYPTED_VAULT_STORAGE_KEY);
+    setEntries([]);
+    setVisionBoards([createDefault2027VisionBoard()]);
+    setHabits([]);
+    setMeditationStats({ totalSessions: 0, totalMinutes: 0, lastSessionAt: null });
+    setFavoritePromptIds([]);
+    setVaultPassphrase(null);
+    setIsVaultLocked(false);
+    triggerToast('Local vault reset');
+  }, [triggerToast]);
+
+  const mergeImportedBundle = useCallback((bundle: { entries?: JournalEntry[]; visionBoards?: VisionBoard[]; habits?: Habit[] }, sourceLabel: string) => {
+    const incomingEntries = Array.isArray(bundle.entries) ? bundle.entries : [];
+    if (incomingEntries.length > 0) {
+      setEntries(prev => {
+        const existing = new Set(prev.map(e => e.id));
+        const fresh = incomingEntries.filter(e => !existing.has(e.id));
+        return [...fresh, ...prev];
+      });
+    }
+    if (Array.isArray(bundle.visionBoards) && bundle.visionBoards.length > 0) {
+      setVisionBoards(prev => {
+        const existing = new Set(prev.map(b => b.id));
+        const fresh = bundle.visionBoards!.filter(b => !existing.has(b.id));
+        return [...prev, ...fresh];
+      });
+    }
+    if (Array.isArray(bundle.habits) && bundle.habits.length > 0) {
+      setHabits(prev => {
+        const existing = new Set(prev.map(h => h.id));
+        const fresh = bundle.habits!.filter(h => !existing.has(h.id));
+        return [...prev, ...fresh];
+      });
+    }
+    triggerToast(`Imported ${incomingEntries.length} ${incomingEntries.length === 1 ? 'entry' : 'entries'} from ${sourceLabel}`);
+  }, [triggerToast]);
+
+  const handleImportFile = useCallback(async (file: File) => {
+    try {
+      const text = await file.text();
+      if (/\.json$/i.test(file.name)) {
+        const parsed = JSON.parse(text);
+        if (isEncryptedVaultPayload(parsed)) {
+          setImportPassphrase('');
+          setImportError(null);
+          setPendingVaultImport(parsed);
+          return;
+        }
+        const { entries: importedEntries, format } = parseZenJournalJson(text);
+        mergeImportedBundle(
+          {
+            entries: importedEntries,
+            visionBoards: Array.isArray(parsed?.visionBoards) ? parsed.visionBoards : undefined,
+            habits: Array.isArray(parsed?.habits) ? parsed.habits : undefined,
+          },
+          format
+        );
+      } else {
+        const mdEntry = parseMarkdownEntry(file.name, text);
+        mergeImportedBundle({ entries: [mdEntry] }, 'Markdown');
+      }
+    } catch (err) {
+      triggerToast(err instanceof Error ? err.message : 'Unable to import file');
+    }
+  }, [mergeImportedBundle, triggerToast]);
+
+  const handleConfirmVaultImport = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingVaultImport) return;
+    setImportError(null);
+    try {
+      const bundle = await decryptVaultBackup<{
+        entries?: JournalEntry[];
+        visionBoards?: VisionBoard[];
+        habits?: Habit[];
+      }>(pendingVaultImport, importPassphrase);
+      mergeImportedBundle(bundle, 'Encrypted Vault');
+      setPendingVaultImport(null);
+      setImportPassphrase('');
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Incorrect passphrase.');
+    }
+  }, [pendingVaultImport, importPassphrase, mergeImportedBundle]);
+
+  const handleUsePromptFromLibrary = useCallback((item: PromptLibraryItem) => {
+    const now = new Date().toISOString();
+    const entry: JournalEntry = {
+      id: generateId(),
+      createdAt: now,
+      updatedAt: now,
+      journaledAt: now,
+      title: item.title,
+      mood: item.suggestedMood,
+      tags: item.tags,
+      content: `<blockquote>${escapeHtml(item.prompt)}</blockquote><p></p>`,
+    };
+    setEntries(prev => [entry, ...prev]);
+    setSelectedId(entry.id);
+    setActiveView('journal');
+    setIsPromptLibraryOpen(false);
+    triggerToast('Prompt added to new entry');
+  }, [triggerToast]);
+
+  const handleLogHabitsInJournal = useCallback((summary: string) => {
+    const now = new Date().toISOString();
+    const entry: JournalEntry = {
+      id: generateId(),
+      createdAt: now,
+      updatedAt: now,
+      journaledAt: now,
+      title: 'Daily Habit Check-In',
+      content: summary.split('\n').map(line => `<p>${escapeHtml(line)}</p>`).join(''),
+      tags: ['habits'],
+    };
+    setEntries(prev => [entry, ...prev]);
+    setSelectedId(entry.id);
+    setActiveView('journal');
+    triggerToast('Logged habits to journal');
+  }, [triggerToast]);
+
+  if (isVaultLocked) {
+    return (
+      <VaultLockScreen
+        onUnlock={handleUnlockVault}
+        onResetVault={handleResetVault}
+      />
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden font-sans relative">
       <Sidebar
@@ -722,6 +1101,11 @@ export default function App() {
         handleSeedData={handleSeedData}
         handleGenerateSummary={handleGenerateSummary}
         isSummaryLoading={isSummaryLoading}
+        activeView={activeView}
+        setActiveView={setActiveView}
+        onOpenPrompts={() => setIsPromptLibraryOpen(true)}
+        onOpenTimer={() => setIsTimerOpen(true)}
+        onOpenAnalytics={() => setIsAnalyticsOpen(true)}
       />
 
       <main className="flex-1 flex flex-col bg-white dark:bg-[#121212] relative overflow-hidden">
@@ -739,6 +1123,7 @@ export default function App() {
           handleGenerateInsight={handleGenerateInsight}
           isGenerating={isGenerating}
           deleteEntry={deleteEntry}
+          activeView={activeView}
         />
 
         <AnimatePresence initial={false}>
@@ -788,6 +1173,25 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        {activeView === 'vision' ? (
+          <VisionBoardView
+            boards={visionBoards}
+            activeBoardId={activeBoardId}
+            onSelectBoard={setActiveBoardId}
+            onCreateBoard={handleCreateVisionBoard}
+            onUpdateBoard={handleUpdateVisionBoard}
+            onDeleteBoard={handleDeleteVisionBoard}
+            onReflectInJournal={handleReflectBoardInJournal}
+            onNotify={triggerToast}
+          />
+        ) : activeView === 'habits' ? (
+          <HabitsView
+            habits={habits}
+            onChangeHabits={setHabits}
+            onLogInJournal={handleLogHabitsInJournal}
+            onNotify={triggerToast}
+          />
+        ) : (
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-3xl mx-auto px-8 py-12">
             {selectedEntry ? (
@@ -806,6 +1210,8 @@ export default function App() {
                   removeTag={removeTag}
                   setLink={setLink}
                   addImage={addImage}
+                  fontSize={settings.fontSize}
+                  onVoiceError={triggerToast}
                 />
 
                 <AIInsightView
@@ -868,13 +1274,14 @@ export default function App() {
             )}
           </div>
         </div>
+        )}
 
-        {selectedEntry && (
+        {activeView === 'journal' && selectedEntry && (
           <footer className="h-10 border-t border-black/5 dark:border-white/5 flex items-center justify-between px-6 bg-white/80 dark:bg-[#121212]/80 backdrop-blur-sm text-[10px] text-gray-400 dark:text-gray-500 uppercase tracking-widest">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                {selectedEntry.content.split(/\s+/).filter(Boolean).length} words
+                {selectedEntry.content.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim().split(/\s+/).filter(Boolean).length} words
               </span>
               <span>
                 Last saved: {new Date(selectedEntry.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -940,7 +1347,12 @@ export default function App() {
             setSettings={setSettings}
             handleExport={handleExport}
             onOpenEncryptedExport={() => setShowEncryptedExport(true)}
+            onImportFile={handleImportFile}
             isBackupDue={backupReminder.isDue}
+            isVaultEnabled={Boolean(vaultPassphrase)}
+            onEnableVault={handleEnableVault}
+            onLockVaultNow={handleLockVaultNow}
+            onDisableVault={handleDisableVault}
           />
         )}
       </AnimatePresence>
@@ -953,6 +1365,112 @@ export default function App() {
             onClose={() => setShowEncryptedExport(false)}
             onConfirmExport={handleExportEncryptedVault}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isPromptLibraryOpen && (
+          <PromptLibraryModal
+            key="prompt-library-modal"
+            favoriteIds={favoritePromptIds}
+            onToggleFavorite={(id) =>
+              setFavoritePromptIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+            }
+            onUsePrompt={handleUsePromptFromLibrary}
+            onClose={() => setIsPromptLibraryOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isTimerOpen && (
+          <MeditationTimerModal
+            key="meditation-timer-modal"
+            stats={meditationStats}
+            onCompleteSession={(mins) =>
+              setMeditationStats(prev => ({
+                totalSessions: prev.totalSessions + 1,
+                totalMinutes: prev.totalMinutes + mins,
+                lastSessionAt: new Date().toISOString(),
+              }))
+            }
+            onReflectAfterSession={(mins) => {
+              setIsTimerOpen(false);
+              const now = new Date().toISOString();
+              const entry: JournalEntry = {
+                id: generateId(),
+                createdAt: now,
+                updatedAt: now,
+                journaledAt: now,
+                title: `${mins}-Minute Reflection`,
+                mood: 'Calm',
+                tags: ['mindfulness'],
+                content: `<p>Just completed a quiet ${mins}-minute pause. What feels most present right now?</p><p></p>`,
+              };
+              setEntries(prev => [entry, ...prev]);
+              setSelectedId(entry.id);
+              setActiveView('journal');
+            }}
+            onClose={() => setIsTimerOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isAnalyticsOpen && (
+          <AnalyticsModal
+            key="analytics-modal"
+            entries={entries}
+            streak={streak}
+            onClose={() => setIsAnalyticsOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {pendingVaultImport && (
+          <motion.div
+            key="import-vault-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Unlock encrypted backup"
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+          >
+            <div onClick={() => setPendingVaultImport(null)} className="absolute inset-0 bg-black/50 backdrop-blur-md" />
+            <form
+              onSubmit={handleConfirmVaultImport}
+              className="relative w-full max-w-sm bg-white dark:bg-[#1A1A1A] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-4"
+            >
+              <h3 className="text-lg font-serif italic text-gray-900 dark:text-white">Decrypt Vault Backup</h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Enter the passphrase used when this `.zenlock.json` file was exported.
+              </p>
+              <input
+                type="password"
+                autoFocus
+                value={importPassphrase}
+                onChange={(e) => setImportPassphrase(e.target.value)}
+                placeholder="Backup passphrase"
+                className="w-full px-3.5 py-2 text-sm bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-gray-900 dark:text-white focus:outline-none"
+              />
+              {importError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{importError}</p>}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingVaultImport(null)}
+                  className="px-4 py-2 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
+                >
+                  Decrypt & Import
+                </button>
+              </div>
+            </form>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

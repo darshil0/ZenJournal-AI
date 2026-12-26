@@ -1,9 +1,119 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", serif;
-  --font-editor: "Inter", sans-serif;
+  --font-sans: var(--zj-font-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
+  --font-serif: var(--zj-font-serif, "Cormorant Garamond", Georgia, serif);
+  --font-editor: var(--zj-font-editor, "Inter", ui-sans-serif, system-ui, sans-serif);
+  --color-emerald-50: var(--zj-accent-50);
+  --color-emerald-100: var(--zj-accent-100);
+  --color-emerald-200: var(--zj-accent-200);
+  --color-emerald-300: var(--zj-accent-300);
+  --color-emerald-400: var(--zj-accent-400);
+  --color-emerald-500: var(--zj-accent-500);
+  --color-emerald-600: var(--zj-accent-600);
+  --color-emerald-700: var(--zj-accent-700);
+  --color-emerald-800: var(--zj-accent-800);
+  --color-emerald-900: var(--zj-accent-900);
+}
+
+:root {
+  --zj-accent-50: #ecfdf5;
+  --zj-accent-100: #d1fae5;
+  --zj-accent-200: #a7f3d0;
+  --zj-accent-300: #6ee7b7;
+  --zj-accent-400: #34d399;
+  --zj-accent-500: #10b981;
+  --zj-accent-600: #059669;
+  --zj-accent-700: #047857;
+  --zj-accent-800: #065f46;
+  --zj-accent-900: #064e3b;
+  --zj-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --zj-font-serif: "Cormorant Garamond", Georgia, serif;
+  --zj-font-editor: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-accent="ocean"] {
+  --zj-accent-50: #f0f9ff;
+  --zj-accent-100: #e0f2fe;
+  --zj-accent-200: #bae6fd;
+  --zj-accent-300: #7dd3fc;
+  --zj-accent-400: #38bdf8;
+  --zj-accent-500: #0ea5e9;
+  --zj-accent-600: #0284c7;
+  --zj-accent-700: #0369a1;
+  --zj-accent-800: #075985;
+  --zj-accent-900: #0c4a6e;
+}
+
+:root[data-accent="lavender"] {
+  --zj-accent-50: #f5f3ff;
+  --zj-accent-100: #ede9fe;
+  --zj-accent-200: #ddd6fe;
+  --zj-accent-300: #c4b5fd;
+  --zj-accent-400: #a78bfa;
+  --zj-accent-500: #8b5cf6;
+  --zj-accent-600: #7c3aed;
+  --zj-accent-700: #6d28d9;
+  --zj-accent-800: #5b21b6;
+  --zj-accent-900: #4c1d95;
+}
+
+:root[data-accent="terracotta"] {
+  --zj-accent-50: #fff1f2;
+  --zj-accent-100: #ffe4e6;
+  --zj-accent-200: #fecdd3;
+  --zj-accent-300: #fda4af;
+  --zj-accent-400: #fb7185;
+  --zj-accent-500: #f43f5e;
+  --zj-accent-600: #e11d48;
+  --zj-accent-700: #be123c;
+  --zj-accent-800: #9f1239;
+  --zj-accent-900: #881337;
+}
+
+:root[data-accent="amber"] {
+  --zj-accent-50: #fffbeb;
+  --zj-accent-100: #fef3c7;
+  --zj-accent-200: #fde68a;
+  --zj-accent-300: #fcd34d;
+  --zj-accent-400: #fbbf24;
+  --zj-accent-500: #f59e0b;
+  --zj-accent-600: #d97706;
+  --zj-accent-700: #b45309;
+  --zj-accent-800: #92400e;
+  --zj-accent-900: #78350f;
+}
+
+:root[data-accent="slate"] {
+  --zj-accent-50: #f8fafc;
+  --zj-accent-100: #f1f5f9;
+  --zj-accent-200: #e2e8f0;
+  --zj-accent-300: #cbd5e1;
+  --zj-accent-400: #94a3b8;
+  --zj-accent-500: #64748b;
+  --zj-accent-600: #475569;
+  --zj-accent-700: #334155;
+  --zj-accent-800: #1e293b;
+  --zj-accent-900: #0f172a;
+}
+
+:root[data-font="editorial"] {
+  --zj-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --zj-font-serif: "Cormorant Garamond", Georgia, serif;
+  --zj-font-editor: "Cormorant Garamond", Georgia, serif;
+}
+
+:root[data-font="literary"] {
+  --zj-font-sans: "Lora", Georgia, serif;
+  --zj-font-serif: "Lora", Georgia, serif;
+  --zj-font-editor: "Lora", Georgia, serif;
+}
+
+:root[data-font="mono"] {
+  --zj-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --zj-font-serif: "JetBrains Mono", ui-monospace, monospace;
+  --zj-font-editor: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
