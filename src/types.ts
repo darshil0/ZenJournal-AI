@@ -46,3 +46,26 @@ export interface WeeklySummary {
   moodDistribution: Record<string, number>;
   recurringThemes: string[];
 }
+
+export interface AppSettings {
+  fontSize: string;
+  theme: string;
+  autosave: boolean;
+  aiTone: string;
+  weeklyBackupReminder: boolean;
+  lastEncryptedExportAt: string | null;
+  backupReminderDismissedAt: string | null;
+}
+
+export interface EncryptedVaultPayload {
+  version: 1;
+  format: 'zenjournal-encrypted-vault';
+  algorithm: 'AES-GCM';
+  kdf: 'PBKDF2-SHA256';
+  iterations: number;
+  salt: string;
+  iv: string;
+  ciphertext: string;
+  createdAt: string;
+}
+

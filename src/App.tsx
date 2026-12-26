@@ -12,6 +12,8 @@ import {
   Save,
   Sparkles,
   Loader2,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -21,7 +23,7 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
-import { JournalEntry, AIInsight, ChatMessage, WeeklySummary } from './types';
+import { JournalEntry, AIInsight, ChatMessage, WeeklySummary, AppSettings } from './types';
 import { generateJournalInsight, chatWithAI, generateWeeklySummary, generatePersonalizedPrompt } from './services/ai';
 import { SEED_ENTRIES } from './data/seedEntries';
 
@@ -32,10 +34,24 @@ import { EditorSection } from './components/EditorSection';
 import { AIInsightView, WeeklySummaryOverlay } from './components/Insights';
 import { ChatOverlay } from './components/ChatOverlay';
 import { SettingsModal } from './components/SettingsModal';
+import { EncryptedExportModal } from './components/EncryptedExportModal';
 
 // Utils & Constants
 import { generateId } from './utils/helpers';
+import { encryptVaultBackup } from './utils/crypto';
 import { MOODS } from './constants/moods';
+
+const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const DEFAULT_SETTINGS: AppSettings = {
+  fontSize: 'medium',
+  theme: 'system',
+  autosave: true,
+  aiTone: 'warm',
+  weeklyBackupReminder: true,
+  lastEncryptedExportAt: null,
+  backupReminderDismissedAt: null,
+};
 
 export default function App() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
@@ -49,24 +65,37 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [showJsonPreview, setShowJsonPreview] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('Copied to clipboard');
   const [dateRange, setDateRange] = useState<{ start: Date | null, end: Date | null }>({ start: null, end: null });
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [settings, setSettings] = useState(() => {
+  const [showEncryptedExport, setShowEncryptedExport] = useState(false);
+  const [settings, setSettings] = useState<AppSettings>(() => {
     const savedSettings = localStorage.getItem('zenjournal_settings');
     if (savedSettings) {
       try {
-        return JSON.parse(savedSettings);
+        const parsed = JSON.parse(savedSettings) as Partial<AppSettings>;
+        return {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          weeklyBackupReminder:
+            typeof parsed.weeklyBackupReminder === 'boolean'
+              ? parsed.weeklyBackupReminder
+              : DEFAULT_SETTINGS.weeklyBackupReminder,
+          lastEncryptedExportAt:
+            typeof parsed.lastEncryptedExportAt === 'string'
+              ? parsed.lastEncryptedExportAt
+              : null,
+          backupReminderDismissedAt:
+            typeof parsed.backupReminderDismissedAt === 'string'
+              ? parsed.backupReminderDismissedAt
+              : null,
+        };
       } catch (e) {
         console.error("Failed to load settings", e);
       }
     }
-    return {
-      fontSize: 'medium',
-      theme: 'system',
-      autosave: true,
-      aiTone: 'warm'
-    };
+    return DEFAULT_SETTINGS;
   });
 
   // Chat State
@@ -428,6 +457,7 @@ export default function App() {
         searchInput?.focus();
       }
       if (e.key === 'Escape') {
+        setShowEncryptedExport(false);
         setShowSettings(false);
         setIsChatOpen(false);
         setIsSummaryOpen(false);
@@ -447,6 +477,67 @@ export default function App() {
     linkElement.setAttribute('download', exportFileDefaultName);
     linkElement.click();
   };
+
+  const triggerToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setShowToast(true);
+    setTimeout(() => {
+      setShowToast(false);
+    }, 2400);
+  }, []);
+
+  const handleExportEncryptedVault = useCallback(async (passphrase: string) => {
+    const payload = await encryptVaultBackup(
+      { entries, exportedAt: new Date().toISOString() },
+      passphrase
+    );
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const linkElement = document.createElement('a');
+    linkElement.href = url;
+    linkElement.download = `zenjournal-vault-${new Date().toISOString().split('T')[0]}.zenlock.json`;
+    linkElement.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    const now = new Date().toISOString();
+    setSettings(prev => ({
+      ...prev,
+      lastEncryptedExportAt: now,
+      backupReminderDismissedAt: null,
+    }));
+    triggerToast('Encrypted vault backup saved');
+  }, [entries, triggerToast]);
+
+  const backupReminder = useMemo(() => {
+    const now = Date.now();
+    const lastExportMs = settings.lastEncryptedExportAt ? Date.parse(settings.lastEncryptedExportAt) : NaN;
+    const hasRecentExport = Number.isFinite(lastExportMs) && now - lastExportMs < BACKUP_REMINDER_INTERVAL_MS;
+    const isDue = !hasRecentExport;
+
+    const dismissedMs = settings.backupReminderDismissedAt ? Date.parse(settings.backupReminderDismissedAt) : NaN;
+    const isSnoozed = Number.isFinite(dismissedMs) && now - dismissedMs < BACKUP_REMINDER_INTERVAL_MS;
+
+    const daysSince = Number.isFinite(lastExportMs)
+      ? Math.max(0, Math.floor((now - lastExportMs) / (24 * 60 * 60 * 1000)))
+      : null;
+
+    const detail = daysSince === null
+      ? 'No encrypted backup saved yet.'
+      : `Last encrypted backup was ${daysSince} ${daysSince === 1 ? 'day' : 'days'} ago.`;
+
+    return {
+      isDue,
+      isVisible: Boolean(settings.weeklyBackupReminder && entries.length > 0 && isDue && !isSnoozed && !isFocusMode),
+      detail,
+    };
+  }, [settings.weeklyBackupReminder, settings.lastEncryptedExportAt, settings.backupReminderDismissedAt, entries.length, isFocusMode]);
+
+  const handleDismissBackupReminder = useCallback(() => {
+    setSettings(prev => ({
+      ...prev,
+      backupReminderDismissedAt: new Date().toISOString(),
+    }));
+  }, []);
 
   const addImage = () => {
     const url = window.prompt('URL');
@@ -469,10 +560,9 @@ export default function App() {
   const handleCopyPrompt = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
-    setShowToast(true);
+    triggerToast('Copied to clipboard');
     setTimeout(() => {
       setCopied(false);
-      setShowToast(false);
     }, 2000);
   };
 
@@ -651,6 +741,53 @@ export default function App() {
           deleteEntry={deleteEntry}
         />
 
+        <AnimatePresence initial={false}>
+          {backupReminder.isVisible && (
+            <motion.div
+              key="backup-reminder-banner"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden border-b border-emerald-500/15 bg-emerald-50/70 dark:bg-emerald-500/10"
+            >
+              <div className="px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span className="truncate">
+                    <span className="font-medium">Weekly backup reminder:</span>{' '}
+                    <span className="text-emerald-800/80 dark:text-emerald-200/75">{backupReminder.detail}</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowEncryptedExport(true)}
+                    className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-colors"
+                  >
+                    Export backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissBackupReminder}
+                    className="px-2.5 py-1 rounded-full text-emerald-800/70 dark:text-emerald-200/70 hover:bg-emerald-500/10 transition-colors"
+                  >
+                    Remind later
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissBackupReminder}
+                    aria-label="Dismiss weekly backup reminder for 7 days"
+                    className="p-1 rounded-full text-emerald-800/60 dark:text-emerald-200/60 hover:bg-emerald-500/10 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-3xl mx-auto px-8 py-12">
             {selectedEntry ? (
@@ -760,7 +897,7 @@ export default function App() {
             className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 bg-emerald-600 text-white rounded-full shadow-lg flex items-center gap-2 text-sm font-medium"
           >
             <Check className="w-4 h-4" />
-            Copied to clipboard
+            {toastMessage}
           </motion.div>
         )}
       </AnimatePresence>
@@ -802,6 +939,19 @@ export default function App() {
             settings={settings}
             setSettings={setSettings}
             handleExport={handleExport}
+            onOpenEncryptedExport={() => setShowEncryptedExport(true)}
+            isBackupDue={backupReminder.isDue}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showEncryptedExport && (
+          <EncryptedExportModal
+            key="encrypted-export-modal"
+            entryCount={entries.length}
+            onClose={() => setShowEncryptedExport(false)}
+            onConfirmExport={handleExportEncryptedVault}
           />
         )}
       </AnimatePresence>
