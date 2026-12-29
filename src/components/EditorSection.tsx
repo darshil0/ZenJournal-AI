@@ -58,6 +58,7 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
   onVoiceError
 }) => {
   const [interimTranscript, setInterimTranscript] = React.useState('');
+  const [isDictating, setIsDictating] = React.useState(false);
   const [, setEditorTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -302,19 +303,40 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           </div>
           <div className="ml-auto flex items-center">
             <VoiceDictationButton
+              resetKey={selectedEntry.id}
               onFinalTranscript={(text) => {
                 if (!editor) return;
-                editor.chain().focus().insertContent(`${editor.getText().trim() ? ' ' : ''}${text}`).run();
+                const { from } = editor.state.selection;
+                const prevChar =
+                  from > 0
+                    ? editor.state.doc.textBetween(Math.max(0, from - 1), from, '\n')
+                    : '';
+                const startsWithPunctuation = /^[.,!?;:)\]]/.test(text);
+                const needsSpace =
+                  Boolean(prevChar) && !/\s/.test(prevChar) && !startsWithPunctuation;
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({ type: 'text', text: `${needsSpace ? ' ' : ''}${text}` })
+                  .run();
               }}
               onInterimChange={setInterimTranscript}
+              onListeningChange={setIsDictating}
               onError={onVoiceError}
             />
           </div>
         </div>
 
-        {interimTranscript && (
-          <div className="px-6 py-2 bg-emerald-50/70 dark:bg-emerald-500/10 border-b border-emerald-500/15 text-xs italic text-emerald-800 dark:text-emerald-200">
-            Listening: {interimTranscript}
+        {(isDictating || interimTranscript) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="px-6 py-2 bg-emerald-50/70 dark:bg-emerald-500/10 border-b border-emerald-500/15 text-xs italic text-emerald-800 dark:text-emerald-200 flex items-center gap-2"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true" />
+            <span>
+              {interimTranscript ? `Listening: ${interimTranscript}` : 'Listening… start speaking to dictate into your entry.'}
+            </span>
           </div>
         )}
 
