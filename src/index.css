@@ -31,6 +31,19 @@
   --zj-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --zj-font-serif: "Cormorant Garamond", Georgia, serif;
   --zj-font-editor: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --zj-editor-font-size: 17px;
+}
+
+[data-editor-size="small"] {
+  --zj-editor-font-size: 14px;
+}
+
+[data-editor-size="medium"] {
+  --zj-editor-font-size: 17px;
+}
+
+[data-editor-size="large"] {
+  --zj-editor-font-size: 20px;
 }
 
 :root[data-accent="ocean"] {
@@ -132,7 +145,8 @@
 
 /* FIX #4: Added comprehensive ProseMirror styles for all Tiptap extensions */
 .ProseMirror {
-  @apply outline-none min-h-[500px] text-[17px] leading-[1.8] font-editor text-gray-800 dark:text-gray-200;
+  @apply outline-none min-h-[500px] leading-[1.8] font-editor text-gray-800 dark:text-gray-200;
+  font-size: var(--zj-editor-font-size, 17px);
 }
 
 .ProseMirror p {
@@ -140,15 +154,18 @@
 }
 
 .ProseMirror h1 {
-  @apply text-3xl font-bold mb-4 mt-6 tracking-tight;
+  @apply font-bold mb-4 mt-6 tracking-tight;
+  font-size: 1.75em;
 }
 
 .ProseMirror h2 {
-  @apply text-2xl font-semibold mb-3 mt-5 tracking-tight;
+  @apply font-semibold mb-3 mt-5 tracking-tight;
+  font-size: 1.4em;
 }
 
 .ProseMirror h3 {
-  @apply text-xl font-semibold mb-2 mt-4;
+  @apply font-semibold mb-2 mt-4;
+  font-size: 1.15em;
 }
 
 .ProseMirror ul {
@@ -189,7 +206,8 @@
 }
 
 .ProseMirror code {
-  @apply bg-gray-100 dark:bg-white/10 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded text-sm font-mono;
+  @apply bg-gray-100 dark:bg-white/10 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded font-mono;
+  font-size: 0.875em;
 }
 
 .ProseMirror pre {
@@ -197,7 +215,8 @@
 }
 
 .ProseMirror pre code {
-  @apply bg-transparent p-0 text-sm;
+  @apply bg-transparent p-0;
+  font-size: 0.875em;
 }
 
 .ProseMirror strong {

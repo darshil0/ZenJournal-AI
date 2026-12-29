@@ -548,6 +548,7 @@ export default function App() {
     const root = window.document.documentElement;
     root.setAttribute('data-accent', settings.accentTheme || 'sage');
     root.setAttribute('data-font', settings.fontPairing || 'modern');
+    root.setAttribute('data-editor-size', settings.fontSize || 'medium');
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {

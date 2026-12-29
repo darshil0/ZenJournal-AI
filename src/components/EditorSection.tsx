@@ -71,12 +71,8 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
     };
   }, [editor]);
 
-  const editorFontSizeClass =
-    fontSize === 'small'
-      ? '[&_.ProseMirror]:text-[15px]'
-      : fontSize === 'large'
-        ? '[&_.ProseMirror]:text-[19px]'
-        : '[&_.ProseMirror]:text-[17px]';
+  const normalizedFontSize =
+    fontSize === 'small' || fontSize === 'large' ? fontSize : 'medium';
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap gap-2">
@@ -323,7 +319,8 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
         )}
 
         <div
-          className={`px-6 py-5 leading-[1.8] max-w-[680px] mx-auto ${editorFontSizeClass}`}
+          data-editor-size={normalizedFontSize}
+          className="px-6 py-5 leading-[1.8] max-w-[680px] mx-auto"
           onDrop={(e) => {
             e.preventDefault();
             const file = e.dataTransfer.files[0];

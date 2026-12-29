@@ -65,6 +65,7 @@ export function isEncryptedVaultPayload(value: unknown): value is EncryptedVault
     typeof obj.iterations === 'number' &&
     Number.isFinite(obj.iterations) &&
     obj.iterations >= 100_000 &&
+    obj.iterations <= 2_000_000 &&
     typeof obj.salt === 'string' &&
     typeof obj.iv === 'string' &&
     typeof obj.ciphertext === 'string'
@@ -113,12 +114,11 @@ export async function decryptVaultBackup<T>(
   if (!isWebCryptoAvailable()) {
     throw new Error('Decryption requires a modern browser with Web Crypto support.');
   }
-  const salt = base64ToBytes(payload.salt);
-  const iv = base64ToBytes(payload.iv);
-  const ciphertext = base64ToBytes(payload.ciphertext);
-  const key = await deriveAesKey(passphrase, salt, payload.iterations);
-
   try {
+    const salt = base64ToBytes(payload.salt);
+    const iv = base64ToBytes(payload.iv);
+    const ciphertext = base64ToBytes(payload.ciphertext);
+    const key = await deriveAesKey(passphrase, salt, payload.iterations);
     const plainBuffer = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: iv as BufferSource },
       key,

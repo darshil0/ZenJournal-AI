@@ -74,7 +74,7 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 ## 🚀 Getting Started
 
 ### Prerequisites
-- **Node.js:** `22.12+` recommended for full-stack `npm start` (`node server.ts`); `20+` supported for `npm run lint`, `npm test`, and `npm run build` (as used in CI) ([Download](https://nodejs.org/))
+- **Node.js:** `22.12+` (required by Vitest 5, CI, and full-stack `npm start` running `node server.ts`) ([Download](https://nodejs.org/))
 - **npm:** Included with Node.js (CI runs `npm ci` with `package-lock.json`; `bun.lock` is also present)
 - **Google Gemini API Key (optional):** Needed only if you want live AI features via `server.ts`. Get one at [Google AI Studio](https://aistudio.google.com/app/apikey).
 
