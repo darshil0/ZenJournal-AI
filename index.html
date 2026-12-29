@@ -2,9 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <base href="./" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ZenJournal AI</title>
+    <meta
+      name="description"
+      content="A minimalist, privacy-first AI journaling app for daily reflections and personalized insights."
+    />
+    <meta property="og:title" content="ZenJournal AI" />
+    <meta
+      property="og:description"
+      content="A minimalist, privacy-first AI journaling app for daily reflections and personalized insights."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,39 +20,48 @@
       rel="stylesheet"
     />
     <script>
-      (function() {
-        window.onerror = function(msg, url, line, col, error) {
-          console.error('Global Error:', msg, 'at', url, ':', line, ':', col, error);
-          const root = document.getElementById('root');
-          if (root && !root.innerHTML) {
-            root.innerHTML = '<div style="padding: 20px; color: red; font-family: sans-serif;"><h1>App failed to load</h1><p>' + msg + '</p></div>';
-          }
-        };
-        window.onunhandledrejection = function(event) {
+      (function () {
+        function showFatalError(msg) {
+          var root = document.getElementById('root');
+          if (!root || root.getAttribute('data-mounted') === 'true') return;
+          root.textContent = '';
+          var box = document.createElement('div');
+          box.style.cssText = 'padding:24px;color:#991b1b;font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;';
+          var h1 = document.createElement('h1');
+          h1.textContent = 'App failed to load';
+          h1.style.fontSize = '20px';
+          var p = document.createElement('p');
+          p.textContent = String(msg || 'Unexpected startup error.');
+          p.style.fontSize = '14px';
+          box.appendChild(h1);
+          box.appendChild(p);
+          root.appendChild(box);
+        }
+        window.addEventListener('error', function (event) {
+          console.error('Global Error:', event.message);
+          showFatalError(event.message);
+        });
+        window.addEventListener('unhandledrejection', function (event) {
           console.error('Unhandled Promise Rejection:', event.reason);
-        };
+        });
         try {
-          const settings = JSON.parse(localStorage.getItem('zenjournal_settings') || '{}');
-          const theme = settings.theme || 'system';
-          const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var settings = JSON.parse(localStorage.getItem('zenjournal_settings') || '{}');
+          var theme = settings.theme || 'system';
+          var isDark =
+            theme === 'dark' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) document.documentElement.classList.add('dark');
         } catch (e) {
-          console.error('Error initializing theme:', e, e);
+          console.error('Error initializing theme:', e);
         }
       })();
     </script>
     <link rel="manifest" href="./manifest.json" />
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          // Get the base path from the current URL
-          const basePath = document.querySelector('base')?.getAttribute('href') || './';
-          const swPath = basePath + 'sw.js';
-          
-          navigator.serviceWorker.register(swPath).then(function(registration) {
-            console.log('ServiceWorker registration successful with scope: ', registration.scope);
-          }, function(err) {
-            console.log('ServiceWorker registration failed: ', err);
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function (err) {
+            console.log('ServiceWorker registration failed:', err);
           });
         });
       }

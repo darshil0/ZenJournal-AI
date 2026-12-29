@@ -21,6 +21,7 @@ import {
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { JournalEntry } from '../types';
 import { HighlightText } from '../utils/helpers';
+import { parseJournalDate, parseLocalDateInput, stripHtmlAndDecode, toLocalDateKey } from '../utils/journal';
 import { MOODS } from '../constants/moods';
 
 interface SidebarProps {
@@ -88,7 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[80]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
           />
         )}
       </AnimatePresence>
@@ -100,7 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             animate={{ x: 0, width: 320, opacity: 1 }}
             exit={{ x: isMobile ? -320 : 0, width: 0, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed lg:relative flex flex-col border-r border-black/5 bg-[#F7F5F2] dark:bg-[#1A1A1A] dark:border-white/5 overflow-hidden h-full z-[90]`}
+            className={`fixed lg:relative flex flex-col border-r border-black/5 bg-[#F7F5F2] dark:bg-[#1A1A1A] dark:border-white/5 overflow-hidden h-full z-50`}
           >
             <div className="p-6 flex items-center justify-between">
               <div className="flex flex-col">
@@ -118,7 +119,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </div>
               <button
-                onClick={createNewEntry}
+                type="button"
+                aria-label="Create new entry"
+                title="New entry"
+                onClick={() => {
+                  createNewEntry();
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
                 className="p-2 bg-white dark:bg-white/10 dark:text-white rounded-full shadow-sm hover:shadow-md transition-all border border-black/5 dark:border-white/10 text-emerald-600 dark:text-emerald-400"
               >
                 <Plus className="w-5 h-5" />
@@ -217,8 +224,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500 pointer-events-none" />
                   <input
                     type="date"
+                    aria-label="Filter entries by date"
+                    value={
+                      dateRange.start && dateRange.end && toLocalDateKey(dateRange.start) === toLocalDateKey(dateRange.end)
+                        ? toLocalDateKey(dateRange.start)
+                        : ''
+                    }
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
+                      const date = e.target.value ? parseLocalDateInput(e.target.value) : null;
                       if (date) {
                         setDateRange({ start: date, end: date });
                       } else {
@@ -317,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="flex justify-between items-start mb-1">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-400">
-                        {new Date(entry.journaledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        {parseJournalDate(entry.journaledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </span>
                       {entry.mood && <span className="text-xs">{MOODS.find(m => m.label === entry.mood)?.emoji}</span>}
                     </div>
@@ -327,7 +340,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <HighlightText text={entry.title || 'Untitled Reflection'} query={searchQuery} />
                   </h3>
                   <p className="text-xs text-gray-400 dark:text-gray-400 line-clamp-1 mt-1">
-                    <HighlightText text={entry.content.replace(/<[^>]*>/g, ' ') || 'No content yet...'} query={searchQuery} />
+                    <HighlightText text={stripHtmlAndDecode(entry.content) || 'No content yet...'} query={searchQuery} />
                   </p>
                   {entry.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
@@ -361,7 +374,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
-                  onClick={onOpenPrompts}
+                  onClick={() => {
+                    onOpenPrompts();
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
                   title="Prompt Library"
                   className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
                 >
@@ -370,7 +386,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenTimer}
+                  onClick={() => {
+                    onOpenTimer();
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
                   title="Reflection Timer"
                   className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
                 >
@@ -379,7 +398,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenAnalytics}
+                  onClick={() => {
+                    onOpenAnalytics();
+                    if (isMobile) setIsSidebarOpen(false);
+                  }}
                   title="Sentiment & Writing Analytics"
                   className="flex flex-col items-center justify-center gap-1 py-2.5 bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl text-[10px] font-medium hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
                 >
@@ -388,21 +410,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               </div>
               <button
-                onClick={() => setShowSettings(true)}
+                type="button"
+                onClick={() => {
+                  setShowSettings(true);
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
               >
                 <Settings className="w-4 h-4" />
                 Settings
               </button>
               <button
-                onClick={handleSeedData}
+                type="button"
+                onClick={() => {
+                  handleSeedData();
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-2xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/10 dark:hover:text-white transition-all"
               >
                 <Plus className="w-4 h-4" />
                 Seed 20 Entries
               </button>
               <button
-                onClick={handleGenerateSummary}
+                type="button"
+                onClick={() => {
+                  handleGenerateSummary();
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
                 disabled={isSummaryLoading}
                 className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-emerald-200 dark:shadow-none hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >

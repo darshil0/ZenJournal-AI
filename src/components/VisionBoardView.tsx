@@ -40,6 +40,7 @@ interface VisionBoardViewProps {
   onUpdateBoard: (board: VisionBoard) => void;
   onDeleteBoard: (id: string) => void;
   onReflectInJournal: (board: VisionBoard) => void;
+  onReflectCardInJournal?: (card: VisionCard, board: VisionBoard) => void;
   onNotify: (message: string) => void;
 }
 
@@ -143,6 +144,7 @@ export const VisionBoardView: React.FC<VisionBoardViewProps> = ({
   onUpdateBoard,
   onDeleteBoard,
   onReflectInJournal,
+  onReflectCardInJournal,
   onNotify,
 }) => {
   const activeBoard = useMemo(
@@ -758,6 +760,17 @@ export const VisionBoardView: React.FC<VisionBoardViewProps> = ({
                     >
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
+                    {onReflectCardInJournal && (
+                      <button
+                        type="button"
+                        onClick={() => onReflectCardInJournal(card, activeBoard)}
+                        aria-label={`Journal about ${card.title}`}
+                        title="Reflect on this card in journal"
+                        className="p-1.5 rounded-lg bg-white/90 dark:bg-[#1E1E1E]/90 text-emerald-700 dark:text-emerald-400 backdrop-blur-sm shadow-sm hover:bg-white dark:hover:bg-[#2A2A2A]"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openEditCardModal(card)}
@@ -1022,17 +1035,32 @@ export const VisionBoardView: React.FC<VisionBoardViewProps> = ({
                     <p className="text-sm text-white/75 max-w-2xl">{lightboxCard.body}</p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const c = lightboxCard;
-                    setLightboxCard(null);
-                    openEditCardModal(c);
-                  }}
-                  className="px-4 py-2 text-xs font-medium bg-white/10 hover:bg-white/20 rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  Edit card
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {onReflectCardInJournal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const c = lightboxCard;
+                        setLightboxCard(null);
+                        onReflectCardInJournal(c, activeBoard);
+                      }}
+                      className="px-4 py-2 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors whitespace-nowrap"
+                    >
+                      Reflect in Journal
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const c = lightboxCard;
+                      setLightboxCard(null);
+                      openEditCardModal(c);
+                    }}
+                    className="px-4 py-2 text-xs font-medium bg-white/10 hover:bg-white/20 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    Edit card
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

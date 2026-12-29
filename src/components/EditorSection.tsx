@@ -19,6 +19,7 @@ import {
 import { format } from 'date-fns';
 import { JournalEntry } from '../types';
 import { MOODS } from '../constants/moods';
+import { MAX_INLINE_IMAGE_BYTES } from '../utils/journal';
 import { VoiceDictationButton } from './VoiceDictationButton';
 
 interface EditorSectionProps {
@@ -57,6 +58,19 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
   onVoiceError
 }) => {
   const [interimTranscript, setInterimTranscript] = React.useState('');
+  const [, setEditorTick] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!editor) return;
+    const handleUpdate = () => setEditorTick((t) => t + 1);
+    editor.on('transaction', handleUpdate);
+    editor.on('selectionUpdate', handleUpdate);
+    return () => {
+      editor.off('transaction', handleUpdate);
+      editor.off('selectionUpdate', handleUpdate);
+    };
+  }, [editor]);
+
   const editorFontSizeClass =
     fontSize === 'small'
       ? '[&_.ProseMirror]:text-[15px]'
@@ -69,6 +83,7 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
         {MOODS.map((mood) => (
           <button
             key={mood.label}
+            type="button"
             onClick={() => updateEntry(selectedEntry.id, { mood: mood.label })}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               selectedEntry.mood === mood.label
@@ -82,7 +97,10 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
         ))}
         <div className="ml-auto relative" ref={historyDropdownRef}>
           <button
+            type="button"
             onClick={() => setShowHistory(!showHistory)}
+            aria-expanded={showHistory}
+            aria-label="Version history"
             className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400"
           >
             <Clock className="w-3.5 h-3.5" />
@@ -94,7 +112,7 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-[#242424] rounded-2xl shadow-xl border border-black/5 dark:border-white/10 z-[60] overflow-hidden"
+                className="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-[#242424] rounded-2xl shadow-xl border border-black/5 dark:border-white/10 z-30 overflow-hidden"
               >
                 <div className="p-4 border-b border-black/5 dark:border-white/10 bg-gray-50 dark:bg-white/5">
                   <h4 className="text-[10px] font-bold text-gray-400 dark:text-gray-400 uppercase tracking-widest">Version History</h4>
@@ -147,8 +165,10 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           >
             #{tag}
             <button
+              type="button"
               onClick={() => removeTag(tag)}
-              className="hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+              aria-label={`Remove tag ${tag}`}
+              className="hover:text-red-500 dark:hover:text-red-400 opacity-60 hover:opacity-100 focus:opacity-100 transition-opacity"
             >
               <X className="w-3 h-3" />
             </button>
@@ -173,9 +193,11 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
       </div>
 
       <div className="bg-white dark:bg-[#1A1A1A] rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-black/[0.02] dark:border-white/10 overflow-hidden">
-        <div className="sticky top-0 z-10 bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-md border-b-[0.5px] border-black/10 dark:border-white/10 px-4 py-2 flex items-center gap-1">
+        <div className="sticky top-0 z-10 bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-md border-b-[0.5px] border-black/10 dark:border-white/10 px-4 py-2 flex items-center gap-1 overflow-x-auto">
           <div className="flex items-center gap-0.5">
             <button
+              type="button"
+              aria-label="Undo"
               onClick={() => editor?.chain().focus().undo().run()}
               disabled={!editor?.can().undo()}
               className="p-2 rounded-lg transition-colors text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed"
@@ -184,6 +206,8 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <Undo className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Redo"
               onClick={() => editor?.chain().focus().redo().run()}
               disabled={!editor?.can().redo()}
               className="p-2 rounded-lg transition-colors text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed"
@@ -195,6 +219,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           <div className="w-[1px] h-4 bg-black/10 dark:bg-white/10 mx-1" />
           <div className="flex items-center gap-0.5">
             <button
+              type="button"
+              aria-label="Bold"
+              aria-pressed={Boolean(editor?.isActive('bold'))}
               onClick={() => editor?.chain().focus().toggleBold().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('bold') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Bold (Ctrl+B)"
@@ -202,6 +229,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <Bold className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Italic"
+              aria-pressed={Boolean(editor?.isActive('italic'))}
               onClick={() => editor?.chain().focus().toggleItalic().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('italic') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Italic (Ctrl+I)"
@@ -209,6 +239,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <Italic className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Underline"
+              aria-pressed={Boolean(editor?.isActive('underline'))}
               onClick={() => editor?.chain().focus().toggleUnderline().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('underline') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Underline (Ctrl+U)"
@@ -219,6 +252,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           <div className="w-[1px] h-4 bg-black/10 dark:bg-white/10 mx-1" />
           <div className="flex items-center gap-0.5">
             <button
+              type="button"
+              aria-label="Bullet list"
+              aria-pressed={Boolean(editor?.isActive('bulletList'))}
               onClick={() => editor?.chain().focus().toggleBulletList().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('bulletList') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Bullet List"
@@ -226,6 +262,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <List className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Numbered list"
+              aria-pressed={Boolean(editor?.isActive('orderedList'))}
               onClick={() => editor?.chain().focus().toggleOrderedList().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('orderedList') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Numbered List"
@@ -233,6 +272,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <ListOrdered className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Task list"
+              aria-pressed={Boolean(editor?.isActive('taskList'))}
               onClick={() => editor?.chain().focus().toggleTaskList().run()}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('taskList') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Task List"
@@ -243,6 +285,9 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           <div className="w-[1px] h-4 bg-black/10 dark:bg-white/10 mx-1" />
           <div className="flex items-center gap-0.5">
             <button
+              type="button"
+              aria-label="Insert link"
+              aria-pressed={Boolean(editor?.isActive('link'))}
               onClick={setLink}
               className={`p-2 rounded-lg transition-colors ${editor?.isActive('link') ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10'}`}
               title="Insert Link"
@@ -250,6 +295,8 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
               <LinkIcon className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Insert image"
               onClick={addImage}
               className="p-2 rounded-lg transition-colors text-gray-400 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/10"
               title="Insert Image"
@@ -281,10 +328,16 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
             e.preventDefault();
             const file = e.dataTransfer.files[0];
             if (file && file.type.startsWith('image/')) {
+              if (file.size > MAX_INLINE_IMAGE_BYTES) {
+                onVoiceError?.('Image is too large for local storage (max 1.5 MB). Use a smaller image or web URL.');
+                return;
+              }
               const reader = new FileReader();
               reader.onload = (event) => {
                 const result = event.target?.result as string;
-                editor?.chain().focus().setImage({ src: result }).run();
+                if (result) {
+                  editor?.chain().focus().setImage({ src: result }).run();
+                }
               };
               reader.readAsDataURL(file);
             }

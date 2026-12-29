@@ -156,16 +156,22 @@ interface WeeklySummaryOverlayProps {
   setIsSummaryOpen: (open: boolean) => void;
   isSummaryLoading: boolean;
   weeklySummary: WeeklySummary | null;
+  summaryError?: string | null;
 }
 
 export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
-  isSummaryOpen,
   setIsSummaryOpen,
   isSummaryLoading,
-  weeklySummary
+  weeklySummary,
+  summaryError,
 }) => {
   return (
-    <motion.div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Weekly Reflection Summary"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+    >
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -182,9 +188,11 @@ export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
         <div className="p-8 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-light tracking-tight font-serif italic text-gray-900 dark:text-white">Weekly Reflection</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-400 uppercase tracking-widest font-medium mt-1">Insights & Patterns</p>
+            <p className="text-xs text-gray-400 uppercase tracking-widest font-medium mt-1">Insights & Patterns</p>
           </div>
           <button
+            type="button"
+            aria-label="Close weekly summary"
             onClick={() => setIsSummaryOpen(false)}
             className="p-2 hover:bg-gray-100 dark:hover:bg-white/10 rounded-full transition-colors"
           >
@@ -198,26 +206,30 @@ export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
               <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
               <p className="text-sm text-gray-500 dark:text-gray-400 italic">Gathering your thoughts...</p>
             </div>
+          ) : summaryError ? (
+            <div role="alert" className="p-6 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-sm text-red-700 dark:text-red-300 text-center">
+              {summaryError}
+            </div>
           ) : weeklySummary ? (
             <>
               {/* Stats Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-6 bg-gray-50 dark:bg-white/5 rounded-3xl border border-black/5 dark:border-white/10">
-                  <p className="text-[10px] text-gray-400 dark:text-gray-400 uppercase tracking-wider font-bold mb-1">Avg Mood</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">Avg Mood</p>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-light text-gray-900 dark:text-white">{weeklySummary.avgMood.toFixed(1)}</span>
                     <span className="text-xs text-gray-400">/10</span>
                   </div>
                 </div>
                 <div className="p-6 bg-gray-50 dark:bg-white/5 rounded-3xl border border-black/5 dark:border-white/10">
-                  <p className="text-[10px] text-gray-400 dark:text-gray-400 uppercase tracking-wider font-bold mb-1">Sessions</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">Sessions</p>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-light text-gray-900 dark:text-white">{weeklySummary.sessionCount}</span>
                     <span className="text-xs text-gray-400">this week</span>
                   </div>
                 </div>
                 <div className="p-6 bg-gray-50 dark:bg-white/5 rounded-3xl border border-black/5 dark:border-white/10">
-                  <p className="text-[10px] text-gray-400 dark:text-gray-400 uppercase tracking-wider font-bold mb-1">Top Mood</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">Top Mood</p>
                   <div className="flex items-center gap-2">
                     <span className="text-2xl font-light text-gray-900 dark:text-white">
                       {MOODS.find(m => m.label === weeklySummary.topMood)?.emoji} {weeklySummary.topMood}
@@ -225,7 +237,7 @@ export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
                   </div>
                 </div>
                 <div className="p-6 bg-gray-50 dark:bg-white/5 rounded-3xl border border-black/5 dark:border-white/10">
-                  <p className="text-[10px] text-gray-400 dark:text-gray-400 uppercase tracking-wider font-bold mb-1">Trend</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">Trend</p>
                   <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                     <ArrowUpRight className="w-4 h-4" />
                     <span className="text-xl font-medium">{weeklySummary.trend}</span>
@@ -248,7 +260,7 @@ export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
                       <div className="h-1.5 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
-                          animate={{ width: `${(count / weeklySummary.sessionCount) * 100}%` }}
+                          animate={{ width: `${weeklySummary.sessionCount > 0 ? Math.min(100, (count / weeklySummary.sessionCount) * 100) : 0}%` }}
                           className="h-full bg-emerald-500 rounded-full"
                         />
                       </div>

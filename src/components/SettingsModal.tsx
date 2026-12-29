@@ -214,6 +214,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          {/* AI Consent */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">AI Privacy & Consent</h3>
+            <div className="flex items-center justify-between gap-4 p-4 bg-gray-50 dark:bg-white/5 rounded-2xl border border-transparent dark:border-white/5">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-gray-900 dark:text-white">Allow AI Analysis</p>
+                <p className="text-[11px] text-gray-400 leading-snug mt-0.5">
+                  Required before sending any entry or chat message to the server AI proxy (`store: false`).
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(settings.aiConsentGranted)}
+                aria-label="Toggle AI analysis consent"
+                onClick={() =>
+                  setSettings(prev => ({
+                    ...prev,
+                    aiConsentGranted: !prev.aiConsentGranted,
+                  }))
+                }
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                  settings.aiConsentGranted
+                    ? 'bg-emerald-600'
+                    : 'bg-gray-300 dark:bg-white/20'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    settings.aiConsentGranted ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
           {/* Privacy & Encryption */}
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">Data Encryption</h3>

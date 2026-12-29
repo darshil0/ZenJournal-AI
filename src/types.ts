@@ -61,6 +61,7 @@ export interface AppSettings {
   weeklyBackupReminder: boolean;
   lastEncryptedExportAt: string | null;
   backupReminderDismissedAt: string | null;
+  aiConsentGranted: boolean;
 }
 
 export interface EncryptedVaultPayload {

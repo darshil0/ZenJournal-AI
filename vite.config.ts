@@ -1,20 +1,32 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import {defineConfig, loadEnv} from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
-  
-  // Use VITE_BASE_PATH from environment, default to '/' for local dev
   const basePath = process.env.VITE_BASE_PATH || env.VITE_BASE_PATH || '/';
-  
-  console.log('Building with base path:', basePath);
-  
+
   return {
     base: basePath,
     plugins: [react(), tailwindcss()],
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || ''),
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom'],
+            editor: [
+              '@tiptap/react',
+              '@tiptap/starter-kit',
+              '@tiptap/extension-image',
+              '@tiptap/extension-placeholder',
+              '@tiptap/extension-task-item',
+              '@tiptap/extension-task-list',
+            ],
+            motion: ['motion'],
+            icons: ['lucide-react', 'date-fns'],
+          },
+        },
+      },
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
