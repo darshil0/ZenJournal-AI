@@ -3,11 +3,15 @@
 > A minimalist, local-first journaling workspace with a 2027 Vision Board, habit tracking, AES-GCM-256 vault encryption, local mood analytics, and opt-in server-side Gemini AI features.
 
 [![Deploy to GitHub Pages](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml/badge.svg)](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml)
+[![Version](https://img.shields.io/badge/version-1.1.6-emerald.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19.2-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6.4-646CFF.svg)](https://vite.dev/)
+[![Express](https://img.shields.io/badge/Express-5.3-000000.svg)](https://expressjs.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.1-6E9F18.svg)](https://vitest.dev/)
 
-[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Changelog](CHANGELOG.md) | [Deployment Guide](DEPLOYMENT_FIX.MD) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues)
+[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Changelog](CHANGELOG.md) | [Deployment Guide](DEPLOYMENT_FIX.MD) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues/new?labels=feature-request)
 
 ---
 
@@ -71,7 +75,7 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 
 ### Prerequisites
 - **Node.js:** `22.12+` recommended for full-stack `npm start` (`node server.ts`); `20+` supported for `npm run lint`, `npm test`, and `npm run build` (as used in CI) ([Download](https://nodejs.org/))
-- **npm:** Included with Node.js (or Bun, lockfile included)
+- **npm:** Included with Node.js (CI runs `npm ci` with `package-lock.json`; `bun.lock` is also present)
 - **Google Gemini API Key (optional):** Needed only if you want live AI features via `server.ts`. Get one at [Google AI Studio](https://aistudio.google.com/app/apikey).
 
 ### Local Development Setup
@@ -197,11 +201,11 @@ ZenJournal-AI/
 
 ## 🛠 Tech Stack
 
-- **Frontend:** React 19 (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript 5.8, Vite 6 (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS 4, Motion 12, Lucide React `0.546`, `date-fns` 4
-- **Editor:** Tiptap 3 (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image` `^3.20.1`)
-- **Backend Proxy:** Express 5 (`^5.3.0`) in `server.ts` running `@google/genai` (`^2.4.0`) Interactions API with `gemini-helium` and `store: false`
+- **Frontend:** React `19.2.4` (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript `5.8.3`, Vite `6.4.1` (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS `4.2.1` (`@tailwindcss/typography` `0.5.19`), Motion `12.36.0`, Lucide React `0.546.0`, `date-fns` `4.1.0`
+- **Editor:** Tiptap `3.20.1` (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image`)
+- **Backend Proxy:** Express `5.3.0` (`server.ts`, run in dev with `tsx` `4.21.0` and `dotenv` `17.3.1`) calling `@google/genai` `2.32.0` (`^2.4.0` in `package.json`) Interactions API with `gemini-helium` and `store: false`
 - **Browser APIs:** Web Crypto API (`AES-GCM`, `PBKDF2-SHA256`), Web Speech API, Web Audio API, Canvas API (image resizing/compression), `localStorage`
-- **Quality & Testing:** TypeScript compiler (`npm run lint`) and Vitest 5 (`npm test`)
+- **Quality & Testing:** TypeScript compiler (`npm run lint`) and Vitest `5.1.2` (`npm test`)
 
 ---
 
@@ -226,7 +230,7 @@ If stored JSON for `zenjournal_entries` or `zenjournal_vision_boards` cannot be 
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/api/ai/status` | `GET` | Reports `{ configured: boolean }` without exposing credentials |
+| `/api/ai/status` | `GET` | Reports `{ configured: boolean }` without revealing credentials |
 | `/api/ai/insight` | `POST` | Generates structured JSON entry insight (validates output, uses accurate server-computed word count) |
 | `/api/ai/prompt` | `POST` | Generates a short daily prompt from up to 5 recent entries |
 | `/api/ai/chat` | `POST` | Runs Companion chat with tone selection and optional shared open-entry context |
@@ -298,7 +302,11 @@ Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full te
 - **[Tailwind CSS](https://tailwindcss.com/)** — Utility-first styling
 - **[Motion](https://motion.dev/)** — Animations
 - **[Lucide](https://lucide.dev/)** — Icons
+- **[date-fns](https://date-fns.org/)** — Date utilities
 - **[React](https://react.dev/)** — UI library
+- **[Vite](https://vite.dev/)** — Frontend build tool
+- **[Express](https://expressjs.com/)** — Server-side API proxy
+- **[Vitest](https://vitest.dev/)** — Unit test runner
 
 ---
 
@@ -337,7 +345,7 @@ Have an idea? [Open an issue](https://github.com/darshil0/ZenJournal-AI/issues) 
 
 ## 📊 Project Info
 
-- **Version:** 1.1.6 (see unreleased updates in [CHANGELOG.md](CHANGELOG.md))
+- **Version:** `1.1.6` (unreleased updates tracked in [CHANGELOG.md](CHANGELOG.md))
 - **Deployment Guide:** [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD)
 - **License:** [Apache-2.0](LICENSE)
 - **Last Updated:** December 29, 2026
