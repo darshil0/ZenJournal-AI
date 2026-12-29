@@ -11,23 +11,23 @@ The website wasn't loading on GitHub Pages, showing a blank screen. This was cau
 ## Fixes Applied
 
 ### 1. GitHub Actions Workflow (`.github/workflows/deploy.yml`)
-- Added `VITE_BASE_PATH: /ZenJournal-AI/` environment variable to the build step
-- This tells Vite to build all assets with the correct base path
+- Runs `npm run lint` (TypeScript check) and `npm test` (Vitest unit tests) before building
+- Sets `VITE_BASE_PATH: /ZenJournal-AI/` during `npm run build` with no client-side `GEMINI_API_KEY`
+- Deploys `./dist` to GitHub Pages (all local-first features run fully in the browser; live `/api/ai/*` routes require running `server.ts` on a Node host)
 
-### 2. Service Worker (`public/sw.js`)
-- Modified to dynamically detect base path from current location
-- Changed asset paths to use the detected base path
-- Now works in both local dev (root) and GitHub Pages (subdirectory)
+### 2. Service Worker (`public/sw.js` — `zenjournal-v2`)
+- Dynamically detects `BASE_PATH` from its own URL so caching works on both `/` and `/ZenJournal-AI/`
+- Deletes older `zenjournal-*` caches during `activate`
+- Bypasses `/api/` and cross-origin requests
+- Uses network-first for HTML navigations (preventing stale blank deployments) and stale-while-revalidate for static assets
 
 ### 3. Index HTML (`index.html`)
-- Updated service worker registration to use relative path
-- Improved error handling for failed loads
-- Maintained theme initialization and other critical scripts
+- Uses relative paths and a safe DOM-based startup fallback gated by `data-mounted="true"`
+- Maintains theme initialization, manifest link, and synced metadata tags
 
 ### 4. Vite Config (`vite.config.ts`)
-- Enhanced to properly read `VITE_BASE_PATH` from environment
-- Added console logging to verify base path during build
-- Works for both local development and production builds
+- Reads `VITE_BASE_PATH` from environment with `/` fallback for local development
+- Uses function-based `manualChunks` (`editor`, `motion`, `ui-utils`, `react-vendor`) for clean bundle splitting alongside `React.lazy` for secondary views and modals
 
 ## Deployment Steps
 

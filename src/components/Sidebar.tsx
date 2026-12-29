@@ -188,6 +188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
                   <input
                     type="text"
+                    aria-label="Search reflections"
                     placeholder="Search reflections..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}

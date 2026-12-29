@@ -53,11 +53,21 @@ import { AIInsightView, WeeklySummaryOverlay } from './components/Insights';
 import { ChatOverlay } from './components/ChatOverlay';
 import { SettingsModal } from './components/SettingsModal';
 import { EncryptedExportModal } from './components/EncryptedExportModal';
-import { VisionBoardView } from './components/VisionBoardView';
-import { HabitsView } from './components/HabitsView';
-import { MeditationTimerModal } from './components/MeditationTimerModal';
-import { PromptLibraryModal } from './components/PromptLibraryModal';
-import { AnalyticsModal } from './components/AnalyticsModal';
+const VisionBoardView = React.lazy(() =>
+  import('./components/VisionBoardView').then((m) => ({ default: m.VisionBoardView }))
+);
+const HabitsView = React.lazy(() =>
+  import('./components/HabitsView').then((m) => ({ default: m.HabitsView }))
+);
+const MeditationTimerModal = React.lazy(() =>
+  import('./components/MeditationTimerModal').then((m) => ({ default: m.MeditationTimerModal }))
+);
+const PromptLibraryModal = React.lazy(() =>
+  import('./components/PromptLibraryModal').then((m) => ({ default: m.PromptLibraryModal }))
+);
+const AnalyticsModal = React.lazy(() =>
+  import('./components/AnalyticsModal').then((m) => ({ default: m.AnalyticsModal }))
+);
 import { VaultLockScreen } from './components/VaultLockScreen';
 
 // Utils
@@ -1503,24 +1513,28 @@ export default function App() {
         </AnimatePresence>
 
         {activeView === 'vision' ? (
-          <VisionBoardView
-            boards={visionBoards}
-            activeBoardId={activeBoardId}
-            onSelectBoard={setActiveBoardId}
-            onCreateBoard={handleCreateVisionBoard}
-            onUpdateBoard={handleUpdateVisionBoard}
-            onDeleteBoard={handleDeleteVisionBoard}
-            onReflectInJournal={handleReflectBoardInJournal}
-            onReflectCardInJournal={handleReflectCardInJournal}
-            onNotify={triggerToast}
-          />
+          <React.Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm text-gray-400">Loading Vision Board...</div>}>
+            <VisionBoardView
+              boards={visionBoards}
+              activeBoardId={activeBoardId}
+              onSelectBoard={setActiveBoardId}
+              onCreateBoard={handleCreateVisionBoard}
+              onUpdateBoard={handleUpdateVisionBoard}
+              onDeleteBoard={handleDeleteVisionBoard}
+              onReflectInJournal={handleReflectBoardInJournal}
+              onReflectCardInJournal={handleReflectCardInJournal}
+              onNotify={triggerToast}
+            />
+          </React.Suspense>
         ) : activeView === 'habits' ? (
-          <HabitsView
-            habits={habits}
-            onChangeHabits={setHabits}
-            onLogInJournal={handleLogHabitsInJournal}
-            onNotify={triggerToast}
-          />
+          <React.Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm text-gray-400">Loading Habits...</div>}>
+            <HabitsView
+              habits={habits}
+              onChangeHabits={setHabits}
+              onLogInJournal={handleLogHabitsInJournal}
+              onNotify={triggerToast}
+            />
+          </React.Suspense>
         ) : (
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-6 sm:px-8 py-10 sm:py-12">
@@ -1737,63 +1751,69 @@ export default function App() {
 
       <AnimatePresence>
         {isPromptLibraryOpen && (
-          <PromptLibraryModal
-            key="prompt-library-modal"
-            favoriteIds={favoritePromptIds}
-            onToggleFavorite={(id) =>
-              setFavoritePromptIds((prev) =>
-                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-              )
-            }
-            onUsePrompt={handleUsePromptFromLibrary}
-            onClose={() => setIsPromptLibraryOpen(false)}
-          />
+          <React.Suspense fallback={null}>
+            <PromptLibraryModal
+              key="prompt-library-modal"
+              favoriteIds={favoritePromptIds}
+              onToggleFavorite={(id) =>
+                setFavoritePromptIds((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                )
+              }
+              onUsePrompt={handleUsePromptFromLibrary}
+              onClose={() => setIsPromptLibraryOpen(false)}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {isTimerOpen && (
-          <MeditationTimerModal
-            key="meditation-timer-modal"
-            stats={meditationStats}
-            onCompleteSession={(mins) =>
-              setMeditationStats((prev) => ({
-                totalSessions: prev.totalSessions + 1,
-                totalMinutes: prev.totalMinutes + mins,
-                lastSessionAt: new Date().toISOString(),
-              }))
-            }
-            onReflectAfterSession={(mins) => {
-              flushPendingSave();
-              setIsTimerOpen(false);
-              const now = new Date().toISOString();
-              const entry: JournalEntry = {
-                id: generateId(),
-                createdAt: now,
-                updatedAt: now,
-                journaledAt: now,
-                title: `${mins}-Minute Reflection`,
-                mood: 'Calm',
-                tags: ['mindfulness'],
-                content: `<p>Just completed a quiet ${mins}-minute pause. What feels most present right now?</p><p></p>`,
-              };
-              setEntries((prev) => [entry, ...prev]);
-              setSelectedIdState(entry.id);
-              setActiveView('journal');
-            }}
-            onClose={() => setIsTimerOpen(false)}
-          />
+          <React.Suspense fallback={null}>
+            <MeditationTimerModal
+              key="meditation-timer-modal"
+              stats={meditationStats}
+              onCompleteSession={(mins) =>
+                setMeditationStats((prev) => ({
+                  totalSessions: prev.totalSessions + 1,
+                  totalMinutes: prev.totalMinutes + mins,
+                  lastSessionAt: new Date().toISOString(),
+                }))
+              }
+              onReflectAfterSession={(mins) => {
+                flushPendingSave();
+                setIsTimerOpen(false);
+                const now = new Date().toISOString();
+                const entry: JournalEntry = {
+                  id: generateId(),
+                  createdAt: now,
+                  updatedAt: now,
+                  journaledAt: now,
+                  title: `${mins}-Minute Reflection`,
+                  mood: 'Calm',
+                  tags: ['mindfulness'],
+                  content: `<p>Just completed a quiet ${mins}-minute pause. What feels most present right now?</p><p></p>`,
+                };
+                setEntries((prev) => [entry, ...prev]);
+                setSelectedIdState(entry.id);
+                setActiveView('journal');
+              }}
+              onClose={() => setIsTimerOpen(false)}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {isAnalyticsOpen && (
-          <AnalyticsModal
-            key="analytics-modal"
-            entries={entries}
-            streak={streak}
-            onClose={() => setIsAnalyticsOpen(false)}
-          />
+          <React.Suspense fallback={null}>
+            <AnalyticsModal
+              key="analytics-modal"
+              entries={entries}
+              streak={streak}
+              onClose={() => setIsAnalyticsOpen(false)}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 

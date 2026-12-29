@@ -327,20 +327,46 @@ export const EditorSection: React.FC<EditorSectionProps> = ({
           onDrop={(e) => {
             e.preventDefault();
             const file = e.dataTransfer.files[0];
-            if (file && file.type.startsWith('image/')) {
-              if (file.size > MAX_INLINE_IMAGE_BYTES) {
-                onVoiceError?.('Image is too large for local storage (max 1.5 MB). Use a smaller image or web URL.');
+            if (!file || !file.type.startsWith('image/')) return;
+            const MAX_DIM = 1200;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const rawUrl = event.target?.result as string;
+              if (!rawUrl) return;
+              if (file.size <= 350_000) {
+                editor?.chain().focus().setImage({ src: rawUrl }).run();
                 return;
               }
-              const reader = new FileReader();
-              reader.onload = (event) => {
-                const result = event.target?.result as string;
-                if (result) {
-                  editor?.chain().focus().setImage({ src: result }).run();
+              const img = new window.Image();
+              img.onload = () => {
+                const scale = Math.min(1, MAX_DIM / Math.max(img.width || 1, img.height || 1));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  if (file.size > MAX_INLINE_IMAGE_BYTES) {
+                    onVoiceError?.('Image is too large for local storage (max 1.5 MB).');
+                    return;
+                  }
+                  editor?.chain().focus().setImage({ src: rawUrl }).run();
+                  return;
                 }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const compressed = canvas.toDataURL('image/jpeg', 0.78);
+                const approxBytes = Math.ceil((compressed.length * 3) / 4);
+                if (approxBytes > MAX_INLINE_IMAGE_BYTES) {
+                  onVoiceError?.('Image is still too large after compression (max 1.5 MB). Use a smaller image or web URL.');
+                  return;
+                }
+                editor?.chain().focus().setImage({ src: compressed }).run();
               };
-              reader.readAsDataURL(file);
-            }
+              img.onerror = () => {
+                onVoiceError?.('Unable to process dropped image.');
+              };
+              img.src = rawUrl;
+            };
+            reader.readAsDataURL(file);
           }}
           onDragOver={(e) => e.preventDefault()}
         >

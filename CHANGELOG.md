@@ -2,6 +2,37 @@
 
 All notable changes to ZenJournal AI will be documented in this file.
 
+## [Unreleased] - 2026-12-29
+
+### Added
+- **Server-Side Gemini AI Proxy (`server.ts`, `src/services/ai.ts`, `metadata.json`):** Added an Express 5 backend serving `GET /api/ai/status`, `POST /api/ai/insight`, `POST /api/ai/prompt`, `POST /api/ai/chat`, and `POST /api/ai/weekly-summary` via `@google/genai` (`^2.4.0`, `gemini-helium`, `store: false`) with input validation and payload size limits. Browser builds no longer import `@google/genai` or bundle `GEMINI_API_KEY`.
+- **Explicit AI Opt-In Consent (`src/types.ts`, `src/App.tsx`, `src/components/SettingsModal.tsx`, `src/components/ChatOverlay.tsx`):** Added `aiConsentGranted` (default off) with a consent modal, Companion opt-in card, and Settings → AI Privacy & Consent toggle. Daily prompts are requested on demand rather than automatically on page load.
+- **2027 Vision Board (`src/components/VisionBoardView.tsx`, `src/data/visionDefaults.ts`, `src/assets/images/`):** Added a dedicated vision board workspace with a starter board, 4 bundled images, milestones, drag/reorder, lightbox viewer, JSON export, and **Reflect in Journal** on both full boards and individual cards.
+- **Habit Tracking (`src/components/HabitsView.tsx`):** Added a 7-day interactive completion grid, live streak counters, a 28-day completion strip, and one-click logging to the journal.
+- **Vault Encryption, Weekly Backup Reminder & Importers (`src/utils/crypto.ts`, `src/utils/importers.ts`, `src/components/VaultLockScreen.tsx`, `src/components/EncryptedExportModal.tsx`):** Added optional AES-GCM-256 local storage encryption (`PBKDF2-SHA256`, 210,000 iterations), `.zenlock.json` backup export, a Settings toggle and subtle banner for weekly backup reminders, and imports for ZenJournal JSON, Day One JSON, Markdown (`.md`), and encrypted vaults.
+- **Reflection Tools & On-Device Analytics (`src/components/PromptLibraryModal.tsx`, `src/components/MeditationTimerModal.tsx`, `src/components/AnalyticsModal.tsx`, `src/components/VoiceDictationButton.tsx`):** Added 32 curated prompts across 8 themes with favorites, a guided breathing timer with Web Audio API chimes, local sentiment/moving-average/heatmap/cadence analytics, and Web Speech API dictation.
+- **Custom Themes & Font Pairings (`src/data/themes.ts`, `src/index.css`):** Added 6 accent palettes, 4 font pairings, live OS `prefers-color-scheme` tracking, and working editor font-size presets (`small`, `medium`, `large`).
+- **Auto-Save Toggle (`src/components/SettingsModal.tsx`):** Added an **Auto-Save Edits** switch wired to `settings.autosave`.
+- **Key Themes Display (`src/components/Insights.tsx`):** Rendered `key_themes` chips inside the entry insights panel.
+- **Client-Side Image Compression (`src/components/EditorSection.tsx`):** Automatically resizes and compresses dropped images larger than 350 KB (max 1200 px, JPEG quality `0.78`) before applying the 1.5 MB inline storage check.
+- **Persistent AI Companion (`src/components/ChatOverlay.tsx`):** Added `localStorage`/vault persistence for `zenjournal_chat_messages`, an open-entry context toggle, preserved line breaks, auto-scroll, inline error messages, clear chat, and one-click conversion of chat threads into journal entries.
+- **Automated Tests (`tests/journal.test.ts`, `src/utils/journal.ts`):** Added 14 Vitest unit tests covering local date parsing, streaks, date-range filtering, search matching, HTML entity decoding, corrupt-data backups, forced history snapshots, and chat/vision conversions.
+
+### Changed
+- **Code Splitting & Lazy Loading (`vite.config.ts`, `src/App.tsx`):** Converted `manualChunks` to a function splitting `editor`, `motion`, `ui-utils`, and `react-vendor`, and lazy-loaded `VisionBoardView`, `HabitsView`, `MeditationTimerModal`, `PromptLibraryModal`, and `AnalyticsModal` behind `React.Suspense`. Main `index` bundle dropped from 980K to 258K.
+- **Service Worker v2 (`public/sw.js`):** Upgraded cache to `zenjournal-v2`, purging old caches on `activate`, bypassing `/api/` and cross-origin requests, using network-first for HTML navigations, and stale-while-revalidate for static assets.
+- **CI Workflow (`.github/workflows/deploy.yml`):** Added `npm run lint` and `npm test` checks before building `./dist` with `VITE_BASE_PATH=/ZenJournal-AI/` and removed the client-side `GEMINI_API_KEY` build env var.
+- **Dependency Cleanup (`package.json`):** Removed unused `@tiptap/extension-link`, `@tiptap/extension-underline`, and `autoprefixer` packages.
+- **Weekly Summary Schema (`server.ts`, `src/components/Insights.tsx`):** Computed exact `moodDistribution`, `topMood`, and `sessionCount` deterministically on the server and added inline `summaryError` display and safe division guards.
+
+### Fixed
+- **Data Safety & Persistence (`src/App.tsx`, `src/utils/journal.ts`):** Isolated Tiptap editor undo/redo history per `selectedId`, flushed pending saves on entry switch/`beforeunload`/`visibilitychange`/export/vault lock, preserved unreadable `localStorage` JSON under `*_corrupt_backup_<timestamp>`, always snapshotted current text before restoring a version, surfaced quota warnings, and synced across tabs via the `storage` event.
+- **Local Timezone Dates & Streaks (`src/utils/journal.ts`, `src/components/Sidebar.tsx`, `src/components/Header.tsx`):** Parsed `YYYY-MM-DD` date inputs and journal dates in local time so streaks and date filters match the selected calendar day across time zones.
+- **Editor State & Extensions (`src/components/EditorSection.tsx`, `src/App.tsx`):** Subscribed to Tiptap `transaction` and `selectionUpdate` events for fresh toolbar active/disabled states and removed duplicate `Underline`/`Link` extension registrations.
+- **Search Precision & Word Counting (`src/utils/journal.ts`, `src/components/Header.tsx`):** Decoded HTML entities for search/previews, prevented scattered-letter false matches, and switched empty-entry checks to accurate word counting.
+- **Layering, Accessibility & Safe Rendering (`src/components/`, `index.html`):** Standardized modal/drawer z-index layering so overlays sit cleanly above the sidebar (`z-40`/`z-50`), added `aria-label`, `aria-pressed`, and `role="dialog"` attributes across Settings selects, sidebar search, toolbar buttons, tag removal, and modals, validated link/image URLs with `isSafeUrl`, escaped HTML when generating entries, and replaced unsafe startup handling in `index.html` with a safe DOM fallback gated by `data-mounted="true"`.
+- **Keyboard Shortcuts (`src/App.tsx`):** Replaced `Ctrl+N`/`Ctrl+F` browser overrides with safe `Ctrl/Cmd + K` search focusing alongside `Ctrl/Cmd + S` and `Escape`.
+
 ## [1.1.6] - 2026-09-13
 
 ### Fixed

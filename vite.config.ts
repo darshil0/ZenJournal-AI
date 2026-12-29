@@ -12,18 +12,14 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            react: ['react', 'react-dom'],
-            editor: [
-              '@tiptap/react',
-              '@tiptap/starter-kit',
-              '@tiptap/extension-image',
-              '@tiptap/extension-placeholder',
-              '@tiptap/extension-task-item',
-              '@tiptap/extension-task-list',
-            ],
-            motion: ['motion'],
-            icons: ['lucide-react', 'date-fns'],
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('@tiptap') || id.includes('prosemirror')) return 'editor';
+            if (id.includes('motion') || id.includes('framer-motion')) return 'motion';
+            if (id.includes('lucide-react') || id.includes('date-fns')) return 'ui-utils';
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) {
+              return 'react-vendor';
+            }
           },
         },
       },

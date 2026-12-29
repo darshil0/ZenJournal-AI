@@ -124,6 +124,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Theme Mode</span>
                 <select
+                  aria-label="Theme mode"
                   value={settings.theme}
                   onChange={(e) => setSettings(prev => ({ ...prev, theme: e.target.value }))}
                   className="text-sm bg-gray-50 dark:bg-white/5 border border-black/8 dark:border-white/10 dark:text-white rounded-lg px-3 py-1.5 focus:outline-none"
@@ -136,6 +137,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Editor Font Size</span>
                 <select
+                  aria-label="Editor font size"
                   value={settings.fontSize}
                   onChange={(e) => setSettings(prev => ({ ...prev, fontSize: e.target.value }))}
                   className="text-sm bg-gray-50 dark:bg-white/5 border border-black/8 dark:border-white/10 dark:text-white rounded-lg px-3 py-1.5 focus:outline-none"
@@ -148,6 +150,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Companion Tone</span>
                 <select
+                  aria-label="Companion tone"
                   value={settings.aiTone}
                   onChange={(e) => setSettings(prev => ({ ...prev, aiTone: e.target.value }))}
                   className="text-sm bg-gray-50 dark:bg-white/5 border border-black/8 dark:border-white/10 dark:text-white rounded-lg px-3 py-1.5 focus:outline-none"
@@ -157,6 +160,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <option value="poetic">Poetic & Metaphorical</option>
                   <option value="direct">Direct & Concise</option>
                 </select>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Auto-Save Edits</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.autosave}
+                  aria-label="Toggle auto-save edits"
+                  onClick={() => setSettings(prev => ({ ...prev, autosave: !prev.autosave }))}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                    settings.autosave ? 'bg-emerald-600' : 'bg-gray-300 dark:bg-white/20'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      settings.autosave ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
               </div>
             </div>
 

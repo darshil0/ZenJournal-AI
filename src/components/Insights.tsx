@@ -95,6 +95,22 @@ export const AIInsightView: React.FC<AIInsightViewProps> = ({
           </p>
         </div>
 
+        {Array.isArray(parsedInsight.key_themes) && parsedInsight.key_themes.length > 0 && (
+          <div>
+            <h4 className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-widest mb-2">Key Themes</h4>
+            <div className="flex flex-wrap gap-2">
+              {parsedInsight.key_themes.map((theme, idx) => (
+                <span
+                  key={`${theme}-${idx}`}
+                  className="px-3 py-1 rounded-full text-xs font-medium bg-white/70 dark:bg-white/10 text-emerald-800 dark:text-emerald-200 border border-emerald-200/60 dark:border-emerald-500/25"
+                >
+                  {theme}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="pt-4 border-t border-emerald-100 dark:border-emerald-500/20">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-widest">Follow-up Prompt</h4>
