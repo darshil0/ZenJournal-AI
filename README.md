@@ -3,7 +3,7 @@
 > A minimalist, local-first journaling workspace with a 2027 Vision Board, habit tracking, AES-GCM-256 vault encryption, local mood analytics, and opt-in server-side Gemini AI features.
 
 [![Deploy to GitHub Pages](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml/badge.svg)](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml)
-[![Version](https://img.shields.io/badge/version-1.1.6-emerald.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.6-059669.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![React](https://img.shields.io/badge/React-19.2-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
@@ -314,7 +314,7 @@ Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full te
 
 - **Author:** Darshil
 - **GitHub:** [@darshil0](https://github.com/darshil0)
-- **LinkedIn:** [darshil-qa-lead](https://linkedin.com/in/darshil-qa-lead)
+- **LinkedIn:** [darshil-qa-lead](https://www.linkedin.com/in/darshil-qa-lead)
 - **Issues:** [GitHub Issues](https://github.com/darshil0/ZenJournal-AI/issues)
 
 ---
@@ -339,7 +339,7 @@ Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full te
 - [ ] **Mobile Apps:** Native iOS and Android applications
 - [ ] **Collaborative Journals:** Shared journals with partners or therapists
 
-Have an idea? [Open an issue](https://github.com/darshil0/ZenJournal-AI/issues) with the `feature-request` label!
+Have an idea? [Open an issue](https://github.com/darshil0/ZenJournal-AI/issues/new?labels=feature-request) with the `feature-request` label!
 
 ---
 
