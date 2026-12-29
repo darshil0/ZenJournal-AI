@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Plus, Check, Trash2, Edit3, X, BookOpen } from 'lucide-react';
 import type { Habit } from '../types';
 import { generateId } from '../utils/helpers';
+import { toLocalDateKey } from '../utils/journal';
 
 interface HabitsViewProps {
   habits: Habit[];
@@ -13,13 +14,6 @@ interface HabitsViewProps {
 
 const HABIT_COLORS = ['#059669', '#0284c7', '#7c3aed', '#d97706', '#e11d48', '#475569'];
 
-function toLocalDateStr(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function getRecentDates(days: number): Array<{ iso: string; dayShort: string; dayNum: number }> {
   const result = [];
   const today = new Date();
@@ -28,7 +22,7 @@ function getRecentDates(days: number): Array<{ iso: string; dayShort: string; da
     const dt = new Date(today);
     dt.setDate(today.getDate() - i);
     result.push({
-      iso: toLocalDateStr(dt),
+      iso: toLocalDateKey(dt),
       dayShort: dt.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2),
       dayNum: dt.getDate(),
     });
@@ -40,12 +34,12 @@ function computeHabitStreak(completedDates: string[]): number {
   const set = new Set(completedDates);
   const cursor = new Date();
   cursor.setHours(0, 0, 0, 0);
-  if (!set.has(toLocalDateStr(cursor))) {
+  if (!set.has(toLocalDateKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    if (!set.has(toLocalDateStr(cursor))) return 0;
+    if (!set.has(toLocalDateKey(cursor))) return 0;
   }
   let streak = 0;
-  while (set.has(toLocalDateStr(cursor))) {
+  while (set.has(toLocalDateKey(cursor))) {
     streak++;
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -288,6 +282,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                             onClick={() => toggleDate(habit.id, d.iso)}
                             title={d.iso}
                             aria-label={`${habit.name} on ${d.iso}`}
+                            aria-pressed={done}
                             className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[3px] shrink-0 transition-transform hover:scale-125 ${
                               done ? '' : 'bg-black/6 dark:bg-white/10'
                             }`}
@@ -397,6 +392,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                         type="button"
                         onClick={() => setColor(c)}
                         aria-label={`Select color ${c}`}
+                        aria-pressed={color === c}
                         className={`w-6 h-6 rounded-full transition-transform ${color === c ? 'scale-110 ring-2 ring-offset-2 ring-gray-400 dark:ring-offset-[#1A1A1A]' : ''}`}
                         style={{ backgroundColor: c }}
                       />

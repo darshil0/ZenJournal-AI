@@ -1,22 +1,35 @@
 import type { JournalEntry } from '../types';
 import { generateId } from './helpers';
+import { escapeHtml, isSafeUrl, parseLocalDateInput } from './journal';
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+/**
+ * Removes dangerous HTML elements, inline event handlers, and unsafe URLs from imported HTML.
+ */
+export function sanitizeImportedHtml(rawHtml: string): string {
+  if (!rawHtml) return '';
 
-function isSafeLink(url: string): boolean {
-  try {
-    const parsed = new URL(url.trim());
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
-  } catch {
-    return false;
-  }
+  // Remove script/style/iframe/object/embed/form elements and their contents
+  let cleaned = rawHtml
+    .replace(/<(script|style|iframe|object|embed|form|svg|math)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|form|link|meta|base)[^>]*\/?>/gi, '');
+
+  // Strip inline event handler attributes (on*=...)
+  cleaned = cleaned.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+  // Neutralize unsafe href/src attributes (e.g. javascript:, data:text/html)
+  cleaned = cleaned.replace(
+    /\s(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (match, attr: string, dq: string | undefined, sq: string | undefined, bare: string | undefined) => {
+      const value = (dq ?? sq ?? bare ?? '').trim();
+      const isImage = attr.toLowerCase() === 'src';
+      if (isSafeUrl(value, isImage)) {
+        return match;
+      }
+      return '';
+    }
+  );
+
+  return cleaned;
 }
 
 export function markdownToSafeHtml(markdown: string): string {
@@ -32,7 +45,7 @@ export function markdownToSafeHtml(markdown: string): string {
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, url: string) => {
         const decodedUrl = url.replace(/&amp;/g, '&');
-        return isSafeLink(decodedUrl)
+        return isSafeUrl(decodedUrl, false)
           ? `<a href="${escapeHtml(decodedUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`
           : label;
       });
@@ -87,6 +100,10 @@ export function markdownToSafeHtml(markdown: string): string {
 
 function normalizeDate(input: unknown): string {
   if (typeof input === 'string' && input.trim()) {
+    const localOnly = parseLocalDateInput(input);
+    if (localOnly) {
+      return localOnly.toISOString();
+    }
     const parsed = Date.parse(input);
     if (Number.isFinite(parsed)) {
       return new Date(parsed).toISOString();
@@ -97,8 +114,8 @@ function normalizeDate(input: unknown): string {
 
 export function sanitizeImportedEntry(raw: Record<string, unknown>): JournalEntry | null {
   const title = typeof raw.title === 'string' ? raw.title.trim() : '';
-  const content = typeof raw.content === 'string' ? raw.content : '';
-  if (!title && !content.trim()) return null;
+  const rawContent = typeof raw.content === 'string' ? raw.content : '';
+  if (!title && !rawContent.trim()) return null;
 
   const now = new Date().toISOString();
   const createdAt = normalizeDate(raw.createdAt || raw.journaledAt || now);
@@ -114,7 +131,7 @@ export function sanitizeImportedEntry(raw: Record<string, unknown>): JournalEntr
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : generateId(),
     title: title || 'Imported Reflection',
-    content,
+    content: sanitizeImportedHtml(rawContent),
     tags: Array.from(new Set(tags)),
     mood: typeof raw.mood === 'string' && raw.mood.trim() ? raw.mood.trim() : undefined,
     insight: typeof raw.insight === 'string' ? raw.insight : undefined,
@@ -127,7 +144,7 @@ export function sanitizeImportedEntry(raw: Record<string, unknown>): JournalEntr
 export function parseZenJournalJson(text: string): { entries: JournalEntry[]; format: string } {
   const parsed = JSON.parse(text) as unknown;
 
-  // Handle wrapped backup objects ({ entries: [...] })
+  // Handle plain arrays or wrapped backup objects ({ entries: [...] })
   const maybeEntries = Array.isArray(parsed)
     ? parsed
     : parsed && typeof parsed === 'object' && Array.isArray((parsed as { entries?: unknown[] }).entries)
@@ -135,14 +152,6 @@ export function parseZenJournalJson(text: string): { entries: JournalEntry[]; fo
       : null;
 
   if (!maybeEntries) {
-    // Try Day One format
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      Array.isArray((parsed as { entries?: unknown[] }).entries)
-    ) {
-      return parseDayOneJson(parsed as { entries: Array<Record<string, unknown>> });
-    }
     throw new Error('Unrecognized JSON format. Expected a ZenJournal or Day One export.');
   }
 

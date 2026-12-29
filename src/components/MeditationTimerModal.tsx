@@ -34,6 +34,9 @@ function playSoftChime() {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.4);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      ctx.close().catch(() => undefined);
+    };
     osc.start();
     osc.stop(ctx.currentTime + 2.5);
   } catch {
@@ -59,24 +62,22 @@ export const MeditationTimerModal: React.FC<MeditationTimerModalProps> = ({
   useEffect(() => {
     if (!isRunning) return;
     const timer = setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setIsRunning(false);
-          setIsComplete(true);
-          if (!completedRef.current) {
-            completedRef.current = true;
-            if (soundEnabled) playSoftChime();
-            onCompleteSession(minutes);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
       setElapsedSec((e) => e + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [isRunning, minutes, soundEnabled, onCompleteSession]);
+  }, [isRunning]);
+
+  useEffect(() => {
+    if (!isRunning || remainingSec > 0) return;
+    setIsRunning(false);
+    setIsComplete(true);
+    if (!completedRef.current) {
+      completedRef.current = true;
+      if (soundEnabled) playSoftChime();
+      onCompleteSession(minutes);
+    }
+  }, [isRunning, remainingSec, minutes, soundEnabled, onCompleteSession]);
 
   const handleSelectMinutes = (m: number) => {
     setIsRunning(false);
@@ -235,6 +236,7 @@ export const MeditationTimerModal: React.FC<MeditationTimerModalProps> = ({
             <button
               type="button"
               onClick={() => onReflectAfterSession(minutes)}
+              aria-label="Open journal reflection"
               title="Open journal reflection"
               className="p-3 rounded-full bg-gray-100 dark:bg-white/10 text-emerald-600 dark:text-emerald-400 hover:bg-gray-200 dark:hover:bg-white/15 transition-colors"
             >

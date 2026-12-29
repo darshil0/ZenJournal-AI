@@ -1,4 +1,5 @@
 import { AIInsight, ChatMessage, JournalEntry, WeeklySummary } from '../types';
+import { parseJournalDate } from '../utils/journal';
 
 export interface EntryContextPayload {
   title: string;
@@ -100,7 +101,7 @@ export async function chatWithAI(
 export async function generateWeeklySummary(entries: JournalEntry[]): Promise<WeeklySummary> {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const weekEntries = entries
-    .filter((e) => new Date(e.journaledAt) >= sevenDaysAgo)
+    .filter((e) => parseJournalDate(e.journaledAt) >= sevenDaysAgo)
     .map((e) => ({
       title: e.title,
       content: e.content,

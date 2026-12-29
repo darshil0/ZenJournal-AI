@@ -73,6 +73,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search prompts"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search prompts by keyword or theme..."
@@ -116,6 +117,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                           type="button"
                           onClick={() => onToggleFavorite(item.id)}
                           aria-label={isFav ? 'Remove bookmark' : 'Bookmark prompt'}
+                          aria-pressed={isFav}
                           className={`p-1 rounded-lg transition-colors ${
                             isFav
                               ? 'text-emerald-600 dark:text-emerald-400'

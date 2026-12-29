@@ -101,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => {
             setIsSidebarOpen(true);
             setTimeout(() => {
-              (document.querySelector('input[placeholder="Search reflections..."]') as HTMLInputElement)?.focus();
+              (document.querySelector('input[aria-label="Search reflections"]') as HTMLInputElement)?.focus();
             }, 100);
           }}
           className="lg:hidden p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors"

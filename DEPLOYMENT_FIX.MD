@@ -10,7 +10,10 @@ The website wasn't loading on GitHub Pages, showing a blank screen. This was cau
 
 ## Fixes Applied
 
+> For the full current deployment guide (full-stack Node hosting, Vite 6 middleware mode, and service worker v2), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ### 1. GitHub Actions Workflow (`.github/workflows/deploy.yml`)
+- Runs on `node-version: 22` (matching Vitest 5's `>=22.12.0` requirement)
 - Runs `npm run lint` (TypeScript check) and `npm test` (Vitest unit tests) before building
 - Sets `VITE_BASE_PATH: /ZenJournal-AI/` during `npm run build` with no client-side `GEMINI_API_KEY`
 - Deploys `./dist` to GitHub Pages (all local-first features run fully in the browser; live `/api/ai/*` routes require running `server.ts` on a Node host)

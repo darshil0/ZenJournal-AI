@@ -11,7 +11,7 @@
 [![Express](https://img.shields.io/badge/Express-5.3-000000.svg)](https://expressjs.com/)
 [![Vitest](https://img.shields.io/badge/Vitest-5.1-6E9F18.svg)](https://vitest.dev/)
 
-[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Changelog](CHANGELOG.md) | [Deployment Guide](DEPLOYMENT_FIX.MD) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues/new?labels=feature-request)
+[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Docs](docs/README.md) | [Changelog](CHANGELOG.md) | [Deployment Guide](docs/DEPLOYMENT.md) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues/new?labels=feature-request)
 
 ---
 
@@ -107,7 +107,7 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 5. **Run checks & build**
    ```bash
    npm run lint   # TypeScript type check (tsc --noEmit)
-   npm test       # Vitest unit tests (14 tests)
+   npm test       # Vitest unit tests (20 tests)
    npm run build  # Production frontend bundle in dist/
    npm start      # Run production server (node server.ts)
    ```
@@ -121,7 +121,7 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 | `npm run build` | `vite build` | Build production frontend into `dist/` with lazy loading and function-based chunk splitting |
 | `npm run preview` | `vite preview` | Preview built static `dist/` assets without API proxy |
 | `npm run lint` | `tsc --noEmit` | Run TypeScript type checking |
-| `npm test` | `vitest run` | Run unit tests in `tests/journal.test.ts` |
+| `npm test` | `vitest run` | Run unit tests in `tests/` (20 tests) |
 | `npm run clean` | `rm -rf dist` | Remove the `dist/` build directory |
 
 ### Environment Variables
@@ -140,7 +140,14 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 
 ```
 ZenJournal-AI/
-├── .github/workflows/deploy.yml         # Lint, test, build & GitHub Pages deploy
+├── .github/workflows/deploy.yml         # Lint, test, build & GitHub Pages deploy (Node 22)
+├── docs/
+│   ├── README.md                        # Documentation hub & index
+│   ├── ARCHITECTURE.md                  # System layers, storage schema & caching
+│   ├── CODE_AUDIT.md                    # Complete audit log of defects found & fixed
+│   ├── DEPLOYMENT.md                    # Full-stack Node & GitHub Pages deployment guide
+│   ├── FEATURES.md                      # Detailed guide to every feature
+│   └── PRIVACY_AND_SECURITY.md          # Encryption, opt-in AI & sanitization model
 ├── public/
 │   ├── manifest.json                    # PWA web manifest
 │   └── sw.js                            # Service worker (zenjournal-v2)
@@ -170,17 +177,18 @@ ZenJournal-AI/
 │   ├── services/ai.ts                   # Client fetch wrapper for /api/ai/* routes
 │   ├── utils/
 │   │   ├── crypto.ts                    # Web Crypto AES-GCM-256 / PBKDF2-SHA256 helpers
-│   │   ├── helpers.tsx                  # ID generation & search highlighting
-│   │   ├── importers.ts                 # ZenJournal JSON, Day One JSON & Markdown importers
+│   │   ├── helpers.tsx                  # Crypto ID fallback & dark-mode search highlighting
+│   │   ├── importers.ts                 # Sanitized JSON, Day One & Markdown importers
 │   │   ├── journal.ts                   # Dates, streaks, HTML decoding, search & conversions
 │   │   └── sentiment.ts                 # On-device sentiment helpers
-│   ├── App.tsx                          # Main app state, layout & lazy-loaded views/modals
+│   ├── App.tsx                          # Main app state, dialogs & lazy-loaded views/modals
 │   ├── index.css                        # Tailwind CSS v4 styles & theme tokens
 │   ├── main.tsx                         # React entry point
 │   ├── types.ts                         # Shared TypeScript interfaces
 │   └── vite-env.d.ts                    # Vite client asset types
 ├── tests/
-│   └── journal.test.ts                  # Vitest unit tests (14 tests)
+│   ├── journal.test.ts                  # Vitest unit tests (14 tests)
+│   └── security-and-import.test.ts      # Import sanitization, vault & sentiment tests (6 tests)
 ├── .env.example
 ├── .gitignore
 ├── CHANGELOG.md
@@ -246,7 +254,7 @@ All endpoints enforce input validation, payload size limits, and `store: false`.
 Build the frontend (`npm run build`), configure `GEMINI_API_KEY` as a server-side secret, and run `npm start` (`node server.ts`). The server serves both `dist/` and `/api/ai/*`.
 
 ### GitHub Pages (Static Frontend)
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `npm run lint`, `npm test`, and `npm run build` with `VITE_BASE_PATH=/ZenJournal-AI/` and deploys `./dist` to GitHub Pages without passing any API key. All local-first features (journaling, 2027 Vision Board, Habits, Vault Encryption, Import/Export, Prompt Library, Meditation Timer, and local Analytics) run fully in the browser on static hosts; live `/api/ai/*` routes require a Node host running `server.ts`. See [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD) for subdirectory hosting and service worker details.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on Node 22 with `npm run lint`, `npm test`, and `npm run build` (`VITE_BASE_PATH=/ZenJournal-AI/`) and deploys `./dist` to GitHub Pages without passing any API key. All local-first features (journaling, 2027 Vision Board, Habits, Vault Encryption, Import/Export, Prompt Library, Meditation Timer, and local Analytics) run fully in the browser on static hosts; live `/api/ai/*` routes require a Node host running `server.ts`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD) for details.
 
 ---
 
@@ -343,9 +351,20 @@ Have an idea? [Open an issue](https://github.com/darshil0/ZenJournal-AI/issues/n
 
 ---
 
+## 📚 Documentation
+
+- **[Documentation Index](docs/README.md)** — Complete hub for all guides
+- **[Architecture](docs/ARCHITECTURE.md)** — Full-stack layers, styling, code splitting & storage schema
+- **[Features Guide](docs/FEATURES.md)** — Core journaling, voice dictation, 2027 Vision Board, habits, analytics & AI
+- **[Privacy & Security](docs/PRIVACY_AND_SECURITY.md)** — Vault encryption, AI opt-in, sanitization & recovery
+- **[Deployment Guide](docs/DEPLOYMENT.md)** — Node hosting, GitHub Pages CI & service worker caching
+- **[Codebase Audit Log](docs/CODE_AUDIT.md)** — Verified list of defects found and fixed
+
+---
+
 ## 📊 Project Info
 
 - **Version:** `1.1.6` (unreleased updates tracked in [CHANGELOG.md](CHANGELOG.md))
-- **Deployment Guide:** [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD)
+- **Documentation:** [docs/README.md](docs/README.md) · [CODE_AUDIT.md](docs/CODE_AUDIT.md)
 - **License:** [Apache-2.0](LICENSE)
 - **Last Updated:** December 29, 2026

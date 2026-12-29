@@ -8,7 +8,9 @@ import {
   BookOpen,
   Plus,
   X,
-  ArrowUpRight
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus
 } from 'lucide-react';
 import { AIInsight, WeeklySummary } from '../types';
 import { MOODS } from '../constants/moods';
@@ -49,6 +51,8 @@ export const AIInsightView: React.FC<AIInsightViewProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            aria-label="Copy AI insight JSON"
             onClick={() => handleCopyPrompt(selectedEntryInsight || '')}
             className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-2 border ${
               copied
@@ -115,6 +119,7 @@ export const AIInsightView: React.FC<AIInsightViewProps> = ({
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-widest">Follow-up Prompt</h4>
             <button
+              type="button"
               onClick={() => onAnswerReflection(parsedInsight.follow_up_prompt)}
               className="flex items-center gap-1.5 px-3 py-1 bg-emerald-600 text-white rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-emerald-700 transition-all shadow-sm"
             >
@@ -141,6 +146,8 @@ export const AIInsightView: React.FC<AIInsightViewProps> = ({
         {/* JSON Preview Toggle */}
         <div className="pt-4 border-t border-emerald-100/50 dark:border-emerald-500/20">
           <button
+            type="button"
+            aria-expanded={showJsonPreview}
             onClick={() => setShowJsonPreview(!showJsonPreview)}
             className="text-[10px] font-bold uppercase tracking-widest text-emerald-600/40 dark:text-emerald-400/40 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1"
           >
@@ -254,8 +261,24 @@ export const WeeklySummaryOverlay: React.FC<WeeklySummaryOverlayProps> = ({
                 </div>
                 <div className="p-6 bg-gray-50 dark:bg-white/5 rounded-3xl border border-black/5 dark:border-white/10">
                   <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1">Trend</p>
-                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                    <ArrowUpRight className="w-4 h-4" />
+                  <div
+                    className={`flex items-center gap-1 ${
+                      weeklySummary.trend === 'Declining'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : weeklySummary.trend === 'Stable'
+                          ? 'text-gray-600 dark:text-gray-300'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {weeklySummary.trend === 'Declining' ? (
+                      <ArrowDownRight className="w-4 h-4" />
+                    ) : weeklySummary.trend === 'Stable' ? (
+                      <Minus className="w-4 h-4" />
+                    ) : weeklySummary.trend === 'Starting' ? (
+                      <Sparkles className="w-4 h-4" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4" />
+                    )}
                     <span className="text-xl font-medium">{weeklySummary.trend}</span>
                   </div>
                 </div>

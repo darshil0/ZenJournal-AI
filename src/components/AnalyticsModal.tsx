@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { JournalEntry } from '../types';
 import { analyzeLocalSentiment } from '../utils/sentiment';
+import { countWords, parseJournalDate, toLocalDateKey } from '../utils/journal';
 
 interface AnalyticsModalProps {
   entries: JournalEntry[];
@@ -12,25 +13,13 @@ interface AnalyticsModalProps {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function plainWords(html: string): number {
-  const plain = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
-  return plain ? plain.split(/\s+/).filter(Boolean).length : 0;
-}
-
-function toLocalDateStr(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   entries,
   streak,
   onClose,
 }) => {
   const metrics = useMemo(() => {
-    const totalWords = entries.reduce((sum, e) => sum + plainWords(e.content), 0);
+    const totalWords = entries.reduce((sum, e) => sum + countWords(e.content), 0);
     const avgWords = entries.length > 0 ? Math.round(totalWords / entries.length) : 0;
 
     let pos = 0;
@@ -38,7 +27,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     let heavy = 0;
     const weekdayCounts = new Array(7).fill(0) as number[];
     const dateSet = new Set<string>();
-    const moodScoreByDay = new Map<string, number[]>();
 
     for (const entry of entries) {
       const s = analyzeLocalSentiment(`${entry.title} ${entry.content}`);
@@ -46,23 +34,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       else if (s.label === 'Heavy') heavy++;
       else bal++;
 
-      const dt = new Date(entry.journaledAt);
+      const dt = parseJournalDate(entry.journaledAt);
       if (Number.isFinite(dt.getTime())) {
         weekdayCounts[dt.getDay()] += 1;
-        const iso = toLocalDateStr(dt);
-        dateSet.add(iso);
-        if (entry.insight) {
-          try {
-            const parsed = JSON.parse(entry.insight) as { mood_score?: number };
-            if (typeof parsed.mood_score === 'number' && Number.isFinite(parsed.mood_score)) {
-              const arr = moodScoreByDay.get(iso) || [];
-              arr.push(parsed.mood_score);
-              moodScoreByDay.set(iso, arr);
-            }
-          } catch {
-            // skip invalid insight JSON
-          }
-        }
+        dateSet.add(toLocalDateKey(dt));
       }
     }
 
@@ -90,8 +65,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     for (let i = 27; i >= 0; i--) {
       const dt = new Date(today);
       dt.setDate(today.getDate() - i);
-      const iso = toLocalDateStr(dt);
-      const matching = entries.filter((e) => toLocalDateStr(new Date(e.journaledAt)) === iso);
+      const iso = toLocalDateKey(dt);
+      const matching = entries.filter((e) => toLocalDateKey(e.journaledAt) === iso);
       const avgSent =
         matching.length > 0
           ? matching.reduce((acc, e) => acc + analyzeLocalSentiment(e.content).score, 0) / matching.length

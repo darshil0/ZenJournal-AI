@@ -228,6 +228,20 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [generatingEntryId, setGeneratingEntryId] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
+  const [urlDialog, setUrlDialog] = useState<{
+    kind: 'image' | 'link';
+    title: string;
+    placeholder: string;
+    initialValue: string;
+    allowEmpty?: boolean;
+  } | null>(null);
+  const [urlDialogValue, setUrlDialogValue] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -634,19 +648,25 @@ export default function App() {
 
   const deleteEntry = useCallback(
     (id: string) => {
-      if (window.confirm('Are you sure you want to delete this entry?')) {
-        if (pendingEditRef.current?.targetId === id) {
-          pendingEditRef.current = null;
-          if (saveTimeoutRef.current) {
-            clearTimeout(saveTimeoutRef.current);
-            saveTimeoutRef.current = null;
+      setConfirmDialog({
+        title: 'Delete entry?',
+        message: 'This reflection and its version history will be permanently removed from your journal.',
+        confirmLabel: 'Delete Entry',
+        onConfirm: () => {
+          if (pendingEditRef.current?.targetId === id) {
+            pendingEditRef.current = null;
+            if (saveTimeoutRef.current) {
+              clearTimeout(saveTimeoutRef.current);
+              saveTimeoutRef.current = null;
+            }
           }
-        }
-        setEntries((prev) => prev.filter((e) => e.id !== id));
-        setSelectedIdState((prev) => (prev === id ? null : prev));
-      }
+          setEntries((prev) => prev.filter((e) => e.id !== id));
+          setSelectedIdState((prev) => (prev === id ? null : prev));
+          triggerToast('Entry deleted');
+        },
+      });
     },
-    []
+    [triggerToast]
   );
 
   const handleSave = useCallback(() => {
@@ -687,12 +707,14 @@ export default function App() {
         setTimeout(() => {
           (
             document.querySelector(
-              'input[placeholder="Search reflections..."]'
+              'input[aria-label="Search reflections"]'
             ) as HTMLInputElement | null
           )?.focus();
         }, 60);
       }
       if (e.key === 'Escape') {
+        setConfirmDialog(null);
+        setUrlDialog(null);
         setPendingConsentAction(null);
         setPendingVaultImport(null);
         setShowEncryptedExport(false);
@@ -810,35 +832,75 @@ export default function App() {
   }, []);
 
   const addImage = () => {
-    const url = window.prompt('Image URL (https:// or http://)');
-    if (!url) return;
-    if (!isSafeUrl(url, true)) {
-      triggerToast('Please enter a valid http(s) image URL.');
-      return;
-    }
-    editor?.chain().focus().setImage({ src: url.trim() }).run();
+    setUrlDialogValue('');
+    setUrlDialog({
+      kind: 'image',
+      title: 'Insert Image URL',
+      placeholder: 'https://example.com/photo.jpg',
+      initialValue: '',
+      allowEmpty: false,
+    });
   };
 
   const setLink = () => {
     const previousUrl = editor?.getAttributes('link').href || '';
-    const url = window.prompt('Link URL', previousUrl);
-    if (url === null) return;
-    if (url === '') {
-      editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+    setUrlDialogValue(previousUrl);
+    setUrlDialog({
+      kind: 'link',
+      title: previousUrl ? 'Edit Link URL' : 'Insert Link URL',
+      placeholder: 'https://example.com or mailto:name@example.com',
+      initialValue: previousUrl,
+      allowEmpty: true,
+    });
+  };
+
+  const handleUrlDialogSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!urlDialog) return;
+    const trimmed = urlDialogValue.trim();
+
+    if (urlDialog.kind === 'image') {
+      if (!trimmed) {
+        triggerToast('Please enter an image URL.');
+        return;
+      }
+      if (!isSafeUrl(trimmed, true)) {
+        triggerToast('Please enter a valid http(s) image URL.');
+        return;
+      }
+      editor?.chain().focus().setImage({ src: trimmed }).run();
+      setUrlDialog(null);
       return;
     }
-    if (!isSafeUrl(url, false)) {
+
+    if (!trimmed) {
+      editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+      setUrlDialog(null);
+      return;
+    }
+    if (!isSafeUrl(trimmed, false)) {
       triggerToast('Only http(s) and mailto links are allowed.');
       return;
     }
-    editor?.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
+    editor?.chain().focus().extendMarkRange('link').setLink({ href: trimmed }).run();
+    setUrlDialog(null);
   };
 
   const handleCopyPrompt = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    triggerToast('Copied to clipboard');
-    setTimeout(() => setCopied(false), 2000);
+    if (!navigator.clipboard?.writeText) {
+      triggerToast('Clipboard access is unavailable in this browser.');
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopied(true);
+        triggerToast('Copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {
+        triggerToast('Could not copy to clipboard. Please copy manually.');
+      });
   };
 
   const handleSeedData = () => {
@@ -938,11 +1000,17 @@ export default function App() {
   }, [chatMessages, selectedEntry?.title, flushPendingSave, triggerToast]);
 
   const handleClearChat = useCallback(() => {
-    if (window.confirm('Clear your saved companion chat history?')) {
-      setChatMessages([]);
-      setChatError(null);
-    }
-  }, []);
+    setConfirmDialog({
+      title: 'Clear companion history?',
+      message: 'This removes your saved companion conversation from this browser.',
+      confirmLabel: 'Clear History',
+      onConfirm: () => {
+        setChatMessages([]);
+        setChatError(null);
+        triggerToast('Companion history cleared');
+      },
+    });
+  }, [triggerToast]);
 
   const runGenerateSummary = useCallback(async () => {
     setSummaryError(null);
@@ -1918,6 +1986,107 @@ export default function App() {
                   className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
                 >
                   Decrypt & Import
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* In-app Confirmation Dialog (replaces window.confirm) */}
+      <AnimatePresence>
+        {confirmDialog && (
+          <motion.div
+            key="confirm-dialog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmDialog.title}
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+          >
+            <div
+              onClick={() => setConfirmDialog(null)}
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            />
+            <div className="relative w-full max-w-sm bg-white dark:bg-[#1A1A1A] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-4">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                {confirmDialog.title}
+              </h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {confirmDialog.message}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDialog(null)}
+                  className="px-4 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const action = confirmDialog.onConfirm;
+                    setConfirmDialog(null);
+                    action();
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
+                >
+                  {confirmDialog.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* In-app URL Input Dialog (replaces window.prompt) */}
+      <AnimatePresence>
+        {urlDialog && (
+          <motion.div
+            key="url-dialog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={urlDialog.title}
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+          >
+            <div
+              onClick={() => setUrlDialog(null)}
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            />
+            <form
+              onSubmit={handleUrlDialogSubmit}
+              className="relative w-full max-w-sm bg-white dark:bg-[#1A1A1A] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-4"
+            >
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                {urlDialog.title}
+              </h3>
+              <input
+                type="text"
+                autoFocus
+                aria-label={urlDialog.title}
+                value={urlDialogValue}
+                onChange={(e) => setUrlDialogValue(e.target.value)}
+                placeholder={urlDialog.placeholder}
+                className="w-full px-3.5 py-2 text-sm bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              />
+              {urlDialog.allowEmpty && urlDialog.initialValue && (
+                <p className="text-[11px] text-gray-400">
+                  Leave empty to remove the current link.
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setUrlDialog(null)}
+                  className="px-4 py-2 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
+                >
+                  {urlDialog.kind === 'image' ? 'Insert Image' : 'Save Link'}
                 </button>
               </div>
             </form>

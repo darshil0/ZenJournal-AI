@@ -1,3 +1,5 @@
+import { stripHtmlAndDecode } from './journal';
+
 const POSITIVE_WORDS = new Set([
   'grateful', 'gratitude', 'happy', 'joy', 'joyful', 'calm', 'peace', 'peaceful', 'relaxed',
   'hopeful', 'hope', 'proud', 'excited', 'love', 'loved', 'kind', 'kindness', 'energized',
@@ -22,10 +24,7 @@ export interface SentimentResult {
 }
 
 export function analyzeLocalSentiment(htmlOrText: string): SentimentResult {
-  const plain = htmlOrText
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .toLowerCase();
+  const plain = stripHtmlAndDecode(htmlOrText).toLowerCase();
   const words = plain.match(/[a-z']+/g) || [];
   let pos = 0;
   let neg = 0;

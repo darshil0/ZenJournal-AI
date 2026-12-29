@@ -4,7 +4,11 @@ export const generateId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 };
 
 export function HighlightText({ text, query }: { text: string; query: string }) {
@@ -49,7 +53,7 @@ export function HighlightText({ text, query }: { text: string; query: string }) 
     <>
       {parts.map((part, i) => (
         matchRegex.test(part) ? (
-          <mark key={i} className="bg-emerald-100 text-emerald-900 rounded-sm px-0.5">{part}</mark>
+          <mark key={i} className="bg-emerald-100 dark:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 rounded-sm px-0.5">{part}</mark>
         ) : (
           <span key={i}>{part}</span>
         )
