@@ -4,8 +4,8 @@ Last updated: **December 29, 2026** (Release `1.1.6` + `[Unreleased]` updates)
 
 ## Summary
 
-- **Codebase fixes verified:** TypeScript check (`tsc --noEmit`), production Vite build (`vite build`), and **20/20** Vitest unit tests pass with zero `GEMINI_API_KEY` references in `dist/`.
-- **Remaining tracked external item:** `ZJ-15` (transitive dependency audit updates across sub-dependencies; upgrade selectively without forced major overrides; `0.0.0.0:3000` binding is kept for the AI Studio preview container).
+- **Codebase fixes verified:** TypeScript check (`tsc --noEmit`), production Vite build (`vite build`), **20/20** Vitest unit tests, and `npm audit --omit=dev --audit-level=high` (**0 high, 0 critical**) all pass with zero `GEMINI_API_KEY` references in `dist/`.
+- **ZJ-15 resolved (non-breaking):** Safe `npm audit fix` removed all 13 high and 4 critical findings (down from 30 total findings to 1 low + 2 moderate transitive build/typography findings that only clear with breaking downgrades). `server.ts` now supports `HOST` (`process.env.HOST || '0.0.0.0'`) so self-hosters can bind to `127.0.0.1` while keeping preview container compatibility.
 
 ## Issues Found & Fixed in This Audit Pass
 

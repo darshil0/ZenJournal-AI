@@ -14,6 +14,7 @@ ZenJournal AI supports two deployment models: **full-stack Node hosting** (with 
 | `GEMINI_API_KEY` | Server-only Gemini API key read by `server.ts` | No (AI features only) | Unset |
 | `APP_URL` | Hosted application URL (injected automatically in hosted environments) | No | Unset |
 | `PORT` | Express server listen port | No | `3000` |
+| `HOST` | Express server bind host (set `127.0.0.1` for localhost-only binding) | No | `0.0.0.0` |
 | `VITE_BASE_PATH` | Public base path for static subdirectory builds (e.g., `/ZenJournal-AI/`) | No | `/` |
 | `DISABLE_HMR` | Set to `true` to disable Vite HMR in standalone Vite configs | No | Unset |
 

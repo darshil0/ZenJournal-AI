@@ -33,6 +33,6 @@ Enable **Vault Lock** in **Settings → Data Encryption** to encrypt stored data
 - **In-App Dialogs & Clipboard Safety:** Replaces browser `window.confirm`/`window.prompt` calls with accessible React dialogs and handles clipboard API rejections cleanly.
 - **Startup Error Handler (`index.html`):** Uses safe DOM construction gated on `data-mounted="true"`.
 
-## Tracked Dependency Note
+## Dependency Audit & Host Binding (`ZJ-15`)
 
-`ZJ-15` tracks transitive dependency audit updates across build and editor sub-dependencies; update those packages selectively without running forced major-version overrides (`npm audit fix --force`). In the AI Studio preview container, `server.ts` binds to `0.0.0.0:3000` as required by the runtime environment.
+Non-breaking `npm audit fix` updates resolved all high and critical findings (`0 high`, `0 critical` via `npm audit --omit=dev --audit-level=high`; 1 low `esbuild` Windows-only dev item and 2 moderate `postcss-selector-parser` findings under `@tailwindcss/typography` remain because clearing them requires a breaking downgrade). `server.ts` reads `process.env.HOST` (defaulting to `0.0.0.0` for container compatibility; set `HOST=127.0.0.1` when self-hosting locally).

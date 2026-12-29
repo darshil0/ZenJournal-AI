@@ -131,6 +131,7 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 | `GEMINI_API_KEY` | Server-only Gemini API key read by `server.ts` (never bundled into client JS) | No | Unset |
 | `APP_URL` | Hosted URL for the app (injected automatically in hosted environments) | No | Unset |
 | `PORT` | Port for the Express server | No | `3000` |
+| `HOST` | Bind host for the Express server (set `127.0.0.1` for localhost-only binding) | No | `0.0.0.0` |
 | `VITE_BASE_PATH` | Base path for static deployment (e.g., `/ZenJournal-AI/`) | No | `/` |
 | `DISABLE_HMR` | Set to `true` to disable Vite HMR | No | Unset |
 
@@ -209,8 +210,8 @@ ZenJournal-AI/
 
 ## 🛠 Tech Stack
 
-- **Frontend:** React `19.2.4` (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript `5.8.3`, Vite `6.4.1` (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS `4.2.1` (`@tailwindcss/typography` `0.5.19`), Motion `12.36.0`, Lucide React `0.546.0`, `date-fns` `4.1.0`
-- **Editor:** Tiptap `3.20.1` (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image`)
+- **Frontend:** React `19.2.4` (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript `5.8.3`, Vite `6.4.6` (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS `4.2.1` (`@tailwindcss/typography` `0.5.19`), Motion `12.36.0`, Lucide React `0.546.0`, `date-fns` `4.1.0`
+- **Editor:** Tiptap `3.35.3` (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image`)
 - **Backend Proxy:** Express `5.3.0` (`server.ts`, run in dev with `tsx` `4.21.0` and `dotenv` `17.3.1`) calling `@google/genai` `2.32.0` (`^2.4.0` in `package.json`) Interactions API with `gemini-helium` and `store: false`
 - **Browser APIs:** Web Crypto API (`AES-GCM`, `PBKDF2-SHA256`), Web Speech API, Web Audio API, Canvas API (image resizing/compression), `localStorage`
 - **Quality & Testing:** TypeScript compiler (`npm run lint`) and Vitest `5.1.2` (`npm test`)
