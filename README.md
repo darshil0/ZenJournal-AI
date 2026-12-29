@@ -4,10 +4,10 @@
 
 [![Deploy to GitHub Pages](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml/badge.svg)](https://github.com/darshil0/ZenJournal-AI/actions/workflows/deploy.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![React](https://img.shields.io/badge/React-19-blue.svg)](https://reactjs.org/)
+[![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
 
-[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues)
+[Live Demo](https://darshil0.github.io/ZenJournal-AI/) | [Changelog](CHANGELOG.md) | [Deployment Guide](DEPLOYMENT_FIX.MD) | [Report Bug](https://github.com/darshil0/ZenJournal-AI/issues) | [Request Feature](https://github.com/darshil0/ZenJournal-AI/issues)
 
 ---
 
@@ -70,8 +70,8 @@ All AI features are **off until you opt in** (in the consent prompt, Companion d
 ## 🚀 Getting Started
 
 ### Prerequisites
-- **Node.js:** 20.19+ or 22.12+ ([Download](https://nodejs.org/))
-- **npm:** Included with Node.js
+- **Node.js:** `22.12+` recommended for full-stack `npm start` (`node server.ts`); `20+` supported for `npm run lint`, `npm test`, and `npm run build` (as used in CI) ([Download](https://nodejs.org/))
+- **npm:** Included with Node.js (or Bun, lockfile included)
 - **Google Gemini API Key (optional):** Needed only if you want live AI features via `server.ts`. Get one at [Google AI Studio](https://aistudio.google.com/app/apikey).
 
 ### Local Development Setup
@@ -178,11 +178,15 @@ ZenJournal-AI/
 ├── tests/
 │   └── journal.test.ts                  # Vitest unit tests (14 tests)
 ├── .env.example
+├── .gitignore
 ├── CHANGELOG.md
 ├── DEPLOYMENT_FIX.MD
 ├── LICENSE
+├── README.md
+├── bun.lock
 ├── index.html
 ├── metadata.json
+├── package-lock.json
 ├── package.json
 ├── server.ts                            # Express server & Gemini proxy routes
 ├── tsconfig.json
@@ -193,11 +197,11 @@ ZenJournal-AI/
 
 ## 🛠 Tech Stack
 
-- **Frontend:** React 19 (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript 5.8, Vite 6 (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS 4, Motion 12, Lucide React, `date-fns`
-- **Editor:** Tiptap 3 (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image`)
-- **Backend Proxy:** Express 5 (`server.ts`) running `@google/genai` (`^2.4.0`) Interactions API with `gemini-helium` and `store: false`
+- **Frontend:** React 19 (with `React.lazy` / `Suspense` for secondary views and modals), TypeScript 5.8, Vite 6 (function-based `manualChunks`: `editor`, `motion`, `ui-utils`, `react-vendor`), Tailwind CSS 4, Motion 12, Lucide React `0.546`, `date-fns` 4
+- **Editor:** Tiptap 3 (`@tiptap/react`, `starter-kit`, `placeholder`, `task-list`, `task-item`, `image` `^3.20.1`)
+- **Backend Proxy:** Express 5 (`^5.3.0`) in `server.ts` running `@google/genai` (`^2.4.0`) Interactions API with `gemini-helium` and `store: false`
 - **Browser APIs:** Web Crypto API (`AES-GCM`, `PBKDF2-SHA256`), Web Speech API, Web Audio API, Canvas API (image resizing/compression), `localStorage`
-- **Quality & Testing:** TypeScript compiler (`npm run lint`) and Vitest (`npm test`)
+- **Quality & Testing:** TypeScript compiler (`npm run lint`) and Vitest 5 (`npm test`)
 
 ---
 
@@ -238,7 +242,7 @@ All endpoints enforce input validation, payload size limits, and `store: false`.
 Build the frontend (`npm run build`), configure `GEMINI_API_KEY` as a server-side secret, and run `npm start` (`node server.ts`). The server serves both `dist/` and `/api/ai/*`.
 
 ### GitHub Pages (Static Frontend)
-`.github/workflows/deploy.yml` runs `npm run lint`, `npm test`, and `npm run build` with `VITE_BASE_PATH=/ZenJournal-AI/` and deploys `./dist` to GitHub Pages without passing any API key. All local-first features (journaling, 2027 Vision Board, Habits, Vault Encryption, Import/Export, Prompt Library, Meditation Timer, and local Analytics) run fully in the browser on static hosts; live `/api/ai/*` routes require a Node host running `server.ts`.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `npm run lint`, `npm test`, and `npm run build` with `VITE_BASE_PATH=/ZenJournal-AI/` and deploys `./dist` to GitHub Pages without passing any API key. All local-first features (journaling, 2027 Vision Board, Habits, Vault Encryption, Import/Export, Prompt Library, Meditation Timer, and local Analytics) run fully in the browser on static hosts; live `/api/ai/*` routes require a Node host running `server.ts`. See [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD) for subdirectory hosting and service worker details.
 
 ---
 
@@ -277,7 +281,7 @@ Build the frontend (`npm run build`), configure `GEMINI_API_KEY` as a server-sid
 
 - **Bugs:** Open an issue with steps to reproduce, expected vs. actual behavior, and browser/OS details.
 - **Features:** Open an issue with the `feature-request` label describing the use case.
-- **Pull Requests:** Create a branch, run `npm run lint`, `npm test`, and `npm run build`, update `README.md` / `CHANGELOG.md`, and submit with conventional commit messages (`feat:`, `fix:`, `docs:`).
+- **Pull Requests:** Create a branch, run `npm run lint`, `npm test`, and `npm run build`, update `README.md` and [CHANGELOG.md](CHANGELOG.md), and submit with conventional commit messages (`feat:`, `fix:`, `docs:`).
 
 ---
 
@@ -333,6 +337,7 @@ Have an idea? [Open an issue](https://github.com/darshil0/ZenJournal-AI/issues) 
 
 ## 📊 Project Info
 
-- **Version:** 1.1.6
-- **License:** Apache-2.0
+- **Version:** 1.1.6 (see unreleased updates in [CHANGELOG.md](CHANGELOG.md))
+- **Deployment Guide:** [DEPLOYMENT_FIX.MD](DEPLOYMENT_FIX.MD)
+- **License:** [Apache-2.0](LICENSE)
 - **Last Updated:** December 29, 2026
